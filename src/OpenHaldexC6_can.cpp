@@ -894,12 +894,15 @@ void parseCAN_chs(void *arg)
         {
           // PQ Bremse_1 (0x1A0) - ABS/ESP main broadcast (Bremse = brake).
           // vw_pq.dbc:
-          //   SG_ BR1_ASR_passiv      : 60|1   -> byte 7 bit 4, ASR disabled by driver
+          //   SG_ BR1_ASR_ESP         : 60|1   -> byte 7 bit 4, control unit TYPE (0 = ABS/EDS, 1 = ASR/ESP/MABS),
+          //                                       NOT a driver switch: it is 1 on every car with ESP
           //   SG_ BR1_ESPASR_passiv   : 61|1   -> byte 7 bit 5, ESP+ASR disabled by driver
           //   SG_ BR1_Rad_kmh         : 17|15@1+ (0.01,0) "km/h"  -> wheel speed (>>1 of bytes 2..3 LE)
           //   SG_ BR1_Lampe_ABS / BR1_Lampe_ASR / BR1_Lampe_BK    -> warning lamps (bits 8..10)
-          asrForceModeFlag = bitRead(rx_message_chs.data[7], 4); // PQ - Byte 7 (BR1_ASR_passiv)    - ASR disabled by driver
-          tcForceModeFlag = bitRead(rx_message_chs.data[7], 5);  // PQ - Byte 7 (BR1_ESPASR_passiv) - ESP disabled by driver
+          // PQ has one driver bit for both (BR1_ESPASR_passive: "ESP or ASR passive"), so it drives TC off
+          // and ASR off stays false. Reading byte 7 bit 4 here showed "ASR off" permanently on ESP cars.
+          asrForceModeFlag = false;
+          tcForceModeFlag = bitRead(rx_message_chs.data[7], 5);  // PQ - Byte 7 bit 5 (BR1_ESPASR_passive) - ESP/ASR off by driver
 
           // BR1_ABS_Brems (vw_pq.dbc 2|1) - byte 0 bit 2, the ABS module is braking.
           // The Haldex reads this bit itself and opens the clutch (OEM code: Gen4
