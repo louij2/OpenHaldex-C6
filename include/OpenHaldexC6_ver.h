@@ -2,7 +2,7 @@
 #include <OpenHaldexC6_defs.h>
 
 // Current firmware version
-#define FW_VERSION "11.10.0" // also bump data/version.json ("fs")
+#define FW_VERSION "11.10.1" // also bump data/version.json ("fs")
 
 /*
 Version Control:
@@ -637,4 +637,10 @@ V11.10.0 - louij2 fork rebased onto upstream V11.00.4 (+ "Gen1 lock tweak").
         same offset, so settings and the bus-monitor baseline are kept. After
         that, phone OTA works as before. 11.00.x changes the 0AY lever, so run
         Learn again after updating.
+V11.10.1 - PQ: "ASR off" no longer reads Bremse_1 byte 7 bit 4. That bit is
+          BR1_ASR_ESP, the ESP unit TYPE (1 on every car with ESP), so PQ cars
+          showed ASR off all the time (API asrOn, BLE and ESP-NOW flags). PQ has
+          one driver bit for both, BR1_ESPASR_passive (bit 5), which drives TC
+          off as before; ASR off stays false on PQ. MQB (ESP_21) unchanged.
+          Display only: no force mode used the ASR flag. OTA, no USB flash.
 */
