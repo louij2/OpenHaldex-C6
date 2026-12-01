@@ -1,7 +1,24 @@
 {
   "product": "OpenHaldex-C6",
-  "latest": "11.10.0",
+  "latest": "11.10.1",
   "releases": [
+    {
+      "version": "11.10.1",
+      "channel": "stable",
+      "date": "2026-12-01",
+      "ota": true,
+      "notes": "PQ: \"ASR off\" no longer reads Bremse_1 byte 7 bit 4. That bit is BR1_ASR_ESP, the ESP unit TYPE (1 on every car with ESP), so PQ cars showed ASR off all the time (API asrOn, BLE and ESP-NOW flags). PQ has one driver bit for both, BR1_ESPASR_passive (bit 5), which drives TC off as before; ASR off stays false on PQ. MQB (ESP_21) unchanged. Display only: no force mode used the ASR flag. OTA, no USB flash",
+      "firmware": {
+        "path": "V11.10.1/firmware.bin",
+        "size": 1549248,
+        "sha256": "66352f690953f07ad6b7244adc152328fd51b8e2bd6bbcdf645b0253cddd8eb9"
+      },
+      "filesystem": {
+        "path": "V11.10.1/littlefs.bin",
+        "size": 458752,
+        "sha256": "f74c68ca35a3cdccdd05e040ed2cb2eafc86c2a0afaa924d03076dd781e4b128"
+      }
+    },
     {
       "version": "11.10.0",
       "channel": "stable",
