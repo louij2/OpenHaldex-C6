@@ -1,4 +1,4 @@
-﻿<p align="center">
+<p align="center">
   <a href="https://forbes-automotive.com/?utm_source=github&utm_medium=readme&utm_campaign=openhaldex" target="_blank">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="/Images/FA-logo-white.png">
@@ -18,6 +18,7 @@
 ![Platform](https://img.shields.io/badge/platform-ESP32--C6-blue)
 ![Hardware](https://img.shields.io/badge/hardware-Haldex%20Gen1%20%7C%20Gen2%20%7C%20Gen3%20%7C%20Gen4%20%7C%20Gen5-green)
 [![Install Firmware](https://img.shields.io/badge/Install%20Firmware-Click%20Here-success?style=for-the-badge)](https://forbes-automotive.com/pages/module-software-updater)
+[![Installation Manual](https://img.shields.io/badge/Installation%20Manual-PDF-blue?style=for-the-badge)](docs/OpenHaldex-C6-Installation-Manual.pdf)
 
 </p>
 
@@ -26,6 +27,10 @@ OpenHaldex is an **open-source Haldex AWD controller** for Volkswagen and Audi G
 Install is easy with the new harnesses for later PQ & MQB chassis:
 
 **Lift seat -> Plug in -> Drive it**
+
+**Website:** [openhaldex.com](https://openhaldex.com) is the home of the OpenHaldex Haldex controller: [check your car](https://openhaldex.com/compatibility/), [how to install it](https://openhaldex.com/install/), [update the firmware](https://openhaldex.com/updater/), [try the web UI](https://openhaldex.com/experience/) or read the [FAQ](https://openhaldex.com/faq/).
+
+**Installation & Assembly Manual:** [read it on GitHub](docs/INSTALLATION.md) or [download the print-ready PDF](docs/OpenHaldex-C6-Installation-Manual.pdf): pinout, harness and Y-branch wiring, first setup and the DashCAN app.
 
 **Performance doesn't need to be expensive or complicated!**
 
@@ -48,6 +53,7 @@ It can operate using OEM CAN signals or it is able to run in Standalone mode - w
 - [Supported Platforms](#supported-platforms)
 - [Chassis Signals (Non-VW Cars)](#chassis-signals-non-vw-cars)
 - [Volvo & SAAB](#volvo--saab-early-support)
+- [Magna TorquSplit (Gen6)](#magna-torqusplit-gen6)
 - [Modes](#modes)
 - [Expert Mode](#expert-mode)
 - [Installation](#installation)
@@ -60,7 +66,9 @@ It can operate using OEM CAN signals or it is able to run in Standalone mode - w
 - [DashCAN App (Bluetooth)](#dashcan-app-bluetooth)
 - [CAN Sniffing](#can-sniffing-savvycan--gvret)
 - [Live Diagnostics](#live-diagnostics)
+- [Fault Codes](#fault-codes)
 - [Frame Editing](#frame-editing-addingremoving-can-signals)
+- [Source Code](#source-code)
 - [PCB & Enclosure](#pcb--enclosure)
 - [Acknowledgements](#acknowledgements)
 - [Licensing](#licensing)
@@ -68,29 +76,16 @@ It can operate using OEM CAN signals or it is able to run in Standalone mode - w
 
 ## Features
 
-- Two TWAI (CAN) interfaces for reading and bridging CAN traffic
-- Built‑in Wi‑Fi for on‑device configuration and diagnostics
-- Multiple preset modes plus customisable mode profiles
-- Tune your Haldex system directly from your phone via Wi-Fi
-- Configurable inputs features onboard and external mode switching options 
-- Configurable outputs include two high-side drivers for handbrake and brake outputs (or PWM control for optional oil cooling!)
-- SavvyCAN support via Wi‑Fi or Serial
-- Wi‑Fi access point password protection, with long-press reset
-- Force mode via CAN using hazard lights or TC button
-- Force mode from the car's drive mode select on MQB (Comfort, Sport, Race, Individual ...), each profile set to any mode, with a **Drive Mode** card on Diagnostics (see [Drive Mode Select](#can--force-mode-drive-mode-select-mqb))
-- Adjustable LED brightness
-- Live Data on the dashboard: speed, throttle, RPM, boost, plus engine coolant and oil temperature on the PQ cars (Gen1 / Gen2 / Gen4 / 0AY, from the cluster's Kombi_2 frame), updating up to 10 times a second (**Live Data Refresh** under Display Options)
-- Live diagnostics: UDS (Gen5) and KWP2000‑over‑TP2.0 (Gen2/Gen4) with measurement scaling confirmed against VCDS
-- Selectable CAN frames — enable/disable CAN messages per Generation from the Web UI
-- CAN frame relay to can2gauge gauges over WiFi (ESP-NOW): a gauge with power only, no CAN wire, reads the car as if it were wired (**Relay CAN Frames to Gauges** under Controller Options, off by default)
-- Speed, throttle, RPM, brake and handbrake read from the car on Vauxhall / Opel Insignia, Ford Focus RS and Volvo P3 too, so Expert mode works on them (see [Chassis Signals](#chassis-signals-non-vw-cars))
-- Early Volvo (P2 Gen2 / Gen3, P1 S40 / V50, Gen4, Gen5 SPC) and SAAB 9-3 XWD standalone support, with the CAN bus switched to 250 kbit/s automatically for the pre-facelift P2 (see [Volvo & SAAB](#volvo--saab-early-support))
-- Every generation checked against the Haldex units' own code (V11): the bytes that really set the lock, what the unit reports back, and its own fault bits, in OEM and Standalone
-- The Haldex's own warnings (fault, limp, over-temperature, AWD lamp, temperature sensor, stored fault) on a red **Haldex Warning** card, plus Haldex Data tiles on the dashboard
-- **Follow ABS** (on by default): opens the clutch while the ABS is braking, as the Haldex itself would
-- Wireless (OTA) firmware and web‑UI updates over Wi‑Fi
-- Bluetooth LE link to the DashCAN mobile app: live data, mode and controller on/off, driving settings and Haldex diagnostics from the phone (see [DashCAN App](#dashcan-app-bluetooth))
-- Colour‑coded status indicators throughout the Web UI (green / orange / red — see [Status Indicators](#status-indicators))
+- Two CAN interfaces, sitting inline between the car and the Haldex
+- Preset modes (Stock, FWD, 50:50, 60:40, 75:25) plus a fully custom **Expert** mode
+- Set up and tune everything from your phone over Wi‑Fi, or the DashCAN app over Bluetooth
+- Force a mode from the hazards, TC button, an external button or MQB drive mode select
+- Brake / handbrake outputs (or PWM for an oil cooler)
+- Live data, live Haldex diagnostics and fault code read / clear (UDS, KWP2000, Ford KWP, Volvo D2)
+- Haldex warnings (fault, limp, over-temperature) shown on the dashboard
+- Selectable CAN frames per generation, SavvyCAN support, CAN relay to can2gauge gauges
+- VW / Audi / Seat / Skoda (including the Magna TorquSplit twin-clutch unit), Vauxhall / Opel, Ford, Land Rover, Volvo and SAAB (see [Supported Platforms](#supported-platforms))
+- OTA firmware updates over Wi‑Fi
 
 ![OpenHaldex-C6](/Images/BoardOverview.png)
 
@@ -110,13 +105,13 @@ OpenHaldex-C6 sits between your vehicle and the OEM Haldex controller. It can op
 
 This is the original source of Generation 2, 4 (including GM) and 5 logic - any forks or code copied from this project is NOT the work of Forbes Automotive and therefore we cannot support other work unless it is remains part of this project.
 
-**Supported generations:** Gen1, Gen2, Gen3 (Volvo), Gen4 and Gen5.
+**Supported generations:** Gen1, Gen2, Gen3 (Volvo), Gen4, Gen5 and Gen6 (Magna TorquSplit, from V12).
 
 > [!NOTE]
 > The Volvo and SAAB generations are new in V10 and standalone only for now. See [Volvo & SAAB](#volvo--saab-early-support).
 
 > [!WARNING]
-> V11 changes the bytes that set the lock on Gen1, Gen2, Gen4, Gen5 0CQ and Gen5 0AY, so the saved learned table is cleared when you update. **Run Learn Haldex again after updating to V11.** Frame-editing masks still on the old defaults move to the new ones by themselves.
+> V11 changes the bytes that set the lock on Gen1, Gen2, Gen4, Gen5 0CQ and Gen5 0AY, so the saved learned table is cleared when you update. **Run Learn Haldex again after updating to V11.** Frame-editing masks still on the old defaults move to the new ones by themselves. 11.00.4 switches the frame edits V10 had on back on in OEM mode (Gen1, Gen2, Gen4, 0CQ and 0AY; a VAQ keeps its saved choice) and clears the learn table once more on those generations: run Learn again after updating to 11.00.4.
 
 ---
 
@@ -133,6 +128,8 @@ Two TWAI/CAN controllers are built into the PCB along with external IO control:
 
 These two high‑side drivers for brake/handbrake could be repurposed for other functions like oil coolers!
 
+There is also a **CAN FD** version of the board, with two MCP2518FD controllers in place of the ESP32's own CAN. The same firmware runs on both boards (from 11.00.19) and works out which one it is on at power-up. The CAN FD board is needed for the Magna TorquSplit on CAN FD cars (Generation 61).
+
 > This platform replaces the earlier Teensy (OpenHaldex T4) design to provide wireless support and on‑device configuration.
 
 ## Supported Platforms
@@ -141,14 +138,17 @@ These two high‑side drivers for brake/handbrake could be repurposed for other 
 - Generation 2 - PQ
 - Generation 4 - PQ
 - Generation 4 - GM
-- Generation 4 - Ford (ongoing)
+- Generation 4 - Ford Kuga Mk1 (beta, bench-tested)
+- Generation 4 - Land Rover Freelander 2 / Evoque (new, untested: built from the unit's own firmware, no car log yet)
 - Generation 5 - MQB (0CQ)
 - Generation 5 - PQ (0AY)
 - Generation 5 - MQB (VAQ)
+- Generation 6 - Magna TorquSplit `08E907554`, classic CAN (V12, not tested in a car yet)
+- Generation 6 - Magna TorquSplit `08E907554`, CAN FD - CAN FD board only (V12, not tested in a car yet)
 - Generation 2 - Volvo P2, pre-facelift (early support)
 - Generation 3 - Volvo P2, facelift (early support)
 - Generation 3 - Volvo P1, S40 / V50 AWD (early support)
-- Generation 4 - Volvo P3 (early support)
+- Generation 4 - Volvo P3 (bench-proven on a real unit, Standalone + OEM)
 - Generation 4 - SAAB 9-3 XWD (early support)
 - Generation 5 - Volvo SPC 31380867 (early support)
 
@@ -160,58 +160,77 @@ Expert mode, the speed / throttle limits and brake / handbrake follow need speed
 |---|---|---|---|---|---|
 | Generation 4 - GM (Vauxhall / Opel) | Yes | Yes | Yes | Yes | Yes |
 | Generation 4 - Ford | Yes | Yes | Yes | Yes | Yes |
-| Generation 4 - Volvo (P3) | Yes | Yes | Yes | Yes | Not yet |
+| Generation 4 - Volvo (P3) | Yes | Yes (scale to confirm) | Yes | Yes | Not yet |
 | Generation 4 - SAAB 9-3 XWD | Yes | Not yet | Yes | Not yet | Yes |
 | Generation 2 - Volvo P2 (Pre-Facelift) | 2002 cars | 2002 cars | 2002 cars | 2002 cars | Not yet |
 | Generation 3 - Volvo P2 (Facelift) | Not yet | Not yet | Not yet | Not yet | Not yet |
 | Generation 3 - Volvo P1 (S40 / V50) | Yes | Yes | Yes | Yes | Yes |
 
-The Insignia, Focus RS, 2002 Volvo P2 and Volvo P1 decodes are checked against real logs from those cars (the P1's speed scale still needs a check against the speedo). The SAAB 9-3 decode comes from a published decode of a real car. The Volvo P3 decode isn't confirmed on a car yet.
-
-> [!NOTE]
-> Volvo moves the P2's CAN IDs between model years, so the pre-facelift P2 decode only covers 2002 cars for now. Logs from other years (and from a facelift P2) are what's needed to add them.
+The Insignia, Focus RS, 2002 Volvo P2 and Volvo P1 decodes are checked against real logs; the SAAB 9-3 decode comes from a published decode; the Volvo P3 decode was proven on the bench. The pre-facelift P2 decode only covers 2002 cars for now, as Volvo moves its CAN IDs between model years.
 
 ## Volvo & SAAB (Early Support)
 
-New in V10, with the Volvo SPC unit and the P2 facelift Haldex reply decode added in V11, and the Volvo P1 (S40 / V50) in V11.00.1. Pick the car under **Settings → Haldex Generation**:
+Pick the car under **Settings → Haldex Generation**.
+
+| Generation | Cars | CAN bus | Status |
+|---|---|---|---|
+| Generation 2 - Volvo P2 (Pre-Facelift) | S60, V70, XC70, XC90 up to 2005 | **250 kbit/s** | Standalone, early |
+| Generation 3 - Volvo P2 (Facelift) | S60, S60R, V70, XC70, XC90 from 2005 | 500 kbit/s | Standalone, early |
+| Generation 3 - Volvo P1 (S40 / V50) | S40 / V50 AWD, 2004–2012 | 500 kbit/s | Standalone, not locking yet |
+| Generation 4 - Volvo (P3) | XC60, V70, XC70, S80 | 500 kbit/s | **Standalone + OEM, bench-proven** |
+| Generation 4 - SAAB 9-3 XWD | 9-3 XWD | 500 kbit/s | Standalone, early |
+| Generation 5 - Volvo (SPC 31380867) | Cars with the Volvo Gen5 SPC unit | 500 kbit/s | Standalone, early |
+
+- **Standalone only, except the P3.** In OEM mode the other Volvo / SAAB generations pass the car's frames through untouched.
+- **The bus speed follows the generation.** Choosing (or leaving) the pre-facelift P2 switches both CAN buses to 250 kbit/s and restarts the controller.
+- **Early means unconfirmed.** The frames and lock bytes are a starting point that still needs checking on real cars.
+- **Volvo P3** works like the VAG cars: mode buttons, Expert, Learn, fault codes and the Haldex Warning card, with no fault codes or limp on the bench. Run **Learn Haldex** once after fitting. Still to do: a car test.
+- **Volvo P1**: every mode except Stock shows the module the car's own frames from a real full-lock (540) reading, with torque and pedal following the lock %, so it should lock with the ignition on, standing still. There are no settings; the **Volvo P1 Lock Inputs** card shows what is sent and the module's answer. Car test pending (the 2026-11-29 logs were stock: SavvyCAN logging used to switch the controller off).
 
 <p align="center">
   <img src="/Images/ui-volvo-saab.png" alt="Settings — Haldex Generation set to Volvo P2 (Pre-Facelift), showing the 250 kbit/s CAN bus note" width="300">
 </p>
 
-| Generation | Cars | CAN bus | Haldex reply |
-|---|---|---|---|
-| Generation 2 - Volvo P2 (Pre-Facelift) | S60, V70, XC70, XC90 up to the 2005 facelift | **250 kbit/s**, 29-bit IDs | `0x0120000A` |
-| Generation 3 - Volvo P2 (Facelift) | S60, S60R, V70, XC70, XC90 from the facelift | 500 kbit/s, 29-bit IDs | `0x1020000A` |
-| Generation 3 - Volvo P1 (S40 / V50) | S40 and V50 AWD (T5 / D5), 2004–2012 | 500 kbit/s, 29-bit IDs | `0x1960000A` |
-| Generation 4 - Volvo (P3) | XC60, V70, XC70, S80 (P3), probably Freelander 2 | 500 kbit/s | `0x243` |
-| Generation 4 - SAAB 9-3 XWD | 9-3 XWD | 500 kbit/s | `0x210` |
-| Generation 5 - Volvo (SPC 31380867) | Cars with the Volvo Gen5 SPC unit | 500 kbit/s, 11-bit IDs | `0x126` |
+Full details are in `documents/` (P3 bench notes: `VOLVO_GEN4_BENCH_2026-11-07.md`) and every frame is decoded in `src/CAN/CANID.h`. **Want to help?** Log your car with [SavvyCAN](#can-sniffing-savvycan--gvret) and send it in.
 
-- **Standalone only.** The controller sends the frames the Haldex needs, including Volvo's 100 ms network heartbeat and SAAB's rolling counters. It also puts your lock request into the bytes that carry it. In OEM (inline) mode, frames pass through untouched.
-- **The bus speed follows the generation.** Choosing Volvo P2 (Pre-Facelift), or moving away from it, saves the setting and restarts the controller a couple of seconds later, with both CAN buses at the new speed. Without 250 kbit/s a pre-facelift P2 Haldex never answers, so it shows no Haldex health at all.
-- **Starting values, not finished decodes.** The frame list and lock bytes are a starting point. The meaning of most bytes still needs confirming on real cars, and the Haldex status is shown as raw 0–100 % until logs give its true scaling. SAAB also reports a Haldex temperature.
-- **Decoded from the Haldex's own code (V11).** On the P2 facelift, the reply's byte 6 is the measured clutch value and byte 7 carries the fault / limp and missing-input bits, so the Haldex Warning card works there. The SPC unit's reply gives the clutch torque it's delivering and a fault status. The full-lock value of both still needs a bench check.
-- **Volvo P1 (S40 / V50 AWD, V11.00.1).** Built from logs of a 2005 V50 T5 AWD. The P1 runs the same bus as the P2 facelift but uses none of its CAN IDs, so pick the P1 entry, not a P2 one.
-  - Standalone sends every frame the car puts on its high-speed bus (22 of them), each one listed under Frame Editing. Untick a frame and the **car's own** frame with that ID goes through to the Haldex instead. Untick them all and the Haldex sees the real car; tick them back one at a time on a drive to find any frame it won't accept.
-  - The logs show the P1 module follows engine torque almost one-for-one, goes to full lock on big front wheelspin, and never locks while stopped. The **Volvo P1 Standalone** card (Settings, shown for the P1) sets how your lock request is shown to it:
-    - **Lock Source**: Engine torque (the default, which also raises the pedal), Wheel slip (front wheels faster than the rears), or both together.
-    - **Road Speed** and **Gear**: the rpm sent is the road speed in that gear (1st to 3rd, ratios measured from the V50 logs), so rpm and speed always match a real gear.
-    - **Torque at 100 %** and **Front Wheel Slip at 100 %**, with a Reset to Defaults button.
-    - A live line shows the lock being asked for, what's being sent, and the module's engagement.
-  - Switching DSTC off counts as the TC button, so **Use TC to Force Mode** (Mode Options) can force a mode while DSTC is off. This works in OEM mode, and in Standalone with the car connected.
-  - The mode buttons, Expert and **Learn Haldex** drive it just like the other generations. Learn waits a little longer at each step on the P1, because its engagement trails the torque by up to 0.4 s.
+---
+
+## Magna TorquSplit (Gen6)
+
+> [!NOTE]
+> New in 12.00 (beta). The frames come from bench work on a real unit; not yet tested in a car.
+
+The Magna TorquSplit (`08E907554`) is the twin-clutch rear drive unit on MQB / MQB evo performance cars. It has a separate clutch for each rear wheel, and each half reports its own status. Pick it under **Settings → Haldex Generation**:
+
+| Generation | Cars | CAN bus | Board |
+|---|---|---|---|
+| Generation 6 - Magna TorquSplit (CAN) | Classic MQB, e.g. Tiguan R | 500 kbit/s classic CAN | Either board |
+| Generation 6 - Magna TorquSplit (CAN FD) | MQB evo, e.g. RS3 8Y, Golf 8 R | CAN FD 500 kbit/s / 2 Mbit/s | **CAN FD board only** |
+
+- **Lock request.** Every mode asks each clutch for the lock %. **At least the lock %** (the default) lets the unit add more lock on its own. **Exactly the lock %** pins both clutches to the lock %. 0 % opens both clutches. Stock is untouched passthrough in a car (only the car's VIN is held back), and neutral in standalone.
+- **Add Lock** adds extra lock on top of the mode (never in Stock), capped at 100 %:
+  - a fixed amount;
+  - more with throttle, from a start throttle up to full throttle;
+  - more with steering, from a start angle up to a full angle, on both halves or on the outside wheel only.
+- **Side Test** drives each clutch on its own (Left / Right / Both / Open, or a slider per side) to show it working, with the requested and reported lock per half. Car stopped or on a lift; it stops when you leave the page.
+- **Calibration** runs the unit's own clutch learn on both halves. Stop the car first. In a car, run it once with the engine off and again with it running; standalone does both by itself.
+- **Unit Bus** (CAN FD board) is for a unit moved between a classic CAN car and a CAN FD car. It reads which bus the unit is set to, switches it over, restarts both halves and then selects the matching generation. Engine off.
 
 <p align="center">
-  <img src="/Images/ui-volvo-p1.png" alt="Settings — Volvo P1 Standalone card: Lock Source, Road Speed, Gear, Torque at 100 %, Front Wheel Slip at 100 % and the live line" width="300">
+  <img src="/Images/ui-magna-data.png" alt="Dashboard — Haldex Engagement graph with left and right lines against the target, and the TorquSplit Data card: lock, estimated torque, actuator position, actuator and clutch temperature per half, motor current and supply voltage" width="300">
+  &nbsp;&nbsp;
+  <img src="/Images/ui-magna-settings.png" alt="Settings — Magna TorquSplit card: lock request type, Add Lock (fixed, throttle, steering), Calibration and Unit Bus" width="300">
 </p>
 
-*Settings → **Volvo P1 Standalone**: here asking for 100 %, sent as 600 torque and full pedal at a steady 30 km/h in 2nd (1980 rpm). The live line is a mock-up: on the car the module hasn't answered our lock request yet (see below).*
-  - **Not working yet (first car test, 25 Oct 2026):** in Standalone the module stays awake but ignores the lock request. The frame bisect and the gear-matched rpm above are the tools for finding out why. Findings: `documents/VOLVO_P1_FINDINGS_2026-10-25.md`.
-  - The Haldex's engagement (`0x1960000A`) is shown as 0–100 %, with full lock at the highest value seen in the logs.
-  - OEM mode passes everything through untouched for now, so Stock and the engagement readout work. Editing the car's frames for 50:50, 60:40 and the other modes comes next; until then Learn needs Standalone on the P1.
-  - The decode and the logs are in `documents/vehicle-logs/gen3/`.
-- **How to help.** Log the car with [SavvyCAN](#can-sniffing-savvycan--gvret), and nudge individual bytes live with the serial lab `OVR <id> <byte> <value>` command (it takes 29-bit Volvo IDs). Logs from a car with the Haldex fitted are what turn these into decoded frames.
+*Left: the dashboard draws both halves against the target, and the **TorquSplit Data** card replaces Haldex Data. Right: the **Magna TorquSplit** card under Settings.*
+
+The Haldex Warning card checks how each half behaves:
+- a half that stops sending its status;
+- a half that doesn't engage when asked for 5 % or more;
+- a half parked fully open with the engine running;
+- fault codes that stop the unit working.
+
+[Fault codes](#fault-codes) are read from both halves and shown as `L 3113` / `R 3313`, with what each one means. The live data is under [Live Diagnostics](#live-diagnostics).
 
 ---
 
@@ -262,13 +281,24 @@ The rest of the **Expert** tab draws the same table as a lock-map surface, and a
   <img src="/Images/ui-steering-scale.png" alt="Expert tab — steering-angle lock scale curve" width="300">
 </p>
 
+### PT (pass-through) cells
+
+**Long-press** a cell in the Expert grid to make it **PT**. In that part of the map OpenHaldex steps aside and the car's own Haldex strategy runs, the same as Stock. The rest of the map still applies your numbers. Long-press it again to bring its number back. The number is kept underneath, faded.
+
+- Between cells it blends. PT takes over once the operating point is mostly in PT cells (more than 55%), and hands back below 45%. It changes at most every 0.25 s, so it doesn't flicker on a boundary.
+- In **Standalone** there's no car strategy to pass through, so a PT cell means 0% (no forced lock).
+- On the Lock Map Surface, PT points are grey and sit on the floor. They can't be dragged.
+- PT cells are saved with the tune (**Save Tune**) and are in the config backup.
+
+From 11.00.6 the steering scale has an optional **Throttle Override** (off by default) for rally / hard driving, so the steering scale can't pull lock out under heavy acceleration or counter-steering. Below the **Start %** pedal (default 40%) the steering scale works as normal, keeping low-speed turn-in agility. Between Start % and **Full %** (default 75%) its reduction fades out in a straight line. At Full % and above it is ignored and full requested lock holds. Example: at 180° the curve gives 50%; at 57.5% pedal the override gives back half of the reduction, so 75%; at 75% pedal and above, 100%.
+
 ---
 
 ## Haldex Learning
 
 Allow the controller to learn *your* Haldex by replacing the original methodology of approximating a lock percentage by cycling through all of the available lock percentages.  
 
-Use the 'Learn Haldex' in the Settings page and within one minute the controller will learn how to get EXACTLY the lock percentage you request.  No more approximations, just exact values.
+Use the 'Learn Haldex' in the Settings page, with the car **stationary** and the engine running, and within one minute the controller will learn how to get EXACTLY the lock percentage you request.  No more approximations, just exact values.
 
 <p align="center">
   <img src="/Images/ui-settings.png" alt="Settings — Haldex generation and the Learn Haldex card with Fix Hunting" width="300">
@@ -276,17 +306,19 @@ Use the 'Learn Haldex' in the Settings page and within one minute the controller
 
 *Settings: pick the Haldex generation, then run **Learn Haldex**. The card reports whether a learned table is active and carries the Gen5 **Fix Hunting** toggle described below.*
 
-### Long Learn (which static blocks are needed)
+### Long Learn (which frame the Haldex needs from us)
 
-The **lock-driven** blocks (the frames whose payload follows the lock target, e.g. Motor_11 / Motor_12 / ESP_14 / ESP_19 on Gen5) always have to be edited to have control, so they are always sent. Everything else is a **static** payload. **Long Learn** on the Settings page finds out which of those the Haldex actually needs:
+On the bench the module sends every frame the Haldex needs and it reaches full lock. In a car, the car's own frames carry its own status - brake, handbrake, gear, ABS - and one of them can hold the lock back (people were seeing ~73 %). **Long Learn** on the Settings page finds which frame that is.
 
-1. **Reference** — every block for the generation is switched **on** (as standalone sends the bus) and a full 0–100% sweep is run on the unit's own settings.
-2. **BPK Adjust** *(Gen5 only, only if that sweep hunts — not smooth — or falls short)* — **Fix Hunting** (BPK packing) is switched on and kept only if a full sweep is genuinely better; if it is still short on level, the torque ceiling (**Lock Calibration**, `bpkCeilingNm`) is walked up to the lowest value that reaches 100%. Whatever wins is **kept** when the run completes.
-3. **Prove it** — the all-on sweep on the settled settings must be smooth (it is re-swept if BPK moved the ceiling). Then two quick reads at **20 / 40 / 70 / 100%** with everything on: their average is the reference, and their spread is the **noise** floor every block is judged against (minimum 4%). If all-on is not a smooth 100%, or the two reads differ by more than 10% at any point, the run stops — there is nothing trustworthy to compare blocks with.
-4. **Testing blocks** — each static block is switched off **on its own** (everything else on), read at the same four points (releasing to 0% before each one, since a held lock doesn't re-evaluate cleanly), and switched back on. A change beyond the noise floor at any point = **needed** (or **affects (higher without)** if it read higher — still kept on). No change = **no effect**. Spreading the points over the ramp means a block that only matters at part lock isn't missed on a clean 100%. Tick *Also test the lock-driven (core) blocks* to test those too.
-5. **Confirmation** — every "no effect" block off together, full sweep compared CF-by-CF with the step-3 curve. If it still matches, that becomes the final set and stored learn table. If not (a step between the two test points, or two frames covering for each other) every block is left on, the reference table is stored and the run is flagged as an **interaction**.
+"**Ours**" means OpenHaldex sends its own whole frame for that CAN ID (exactly what the bench sends) and the car's copy is held back. "**The car's**" means the car's own frame goes through untouched - or nothing, if the car doesn't send that ID.
 
-On the bench (standalone) "off" means the frame is not sent at all; in the car (normal mode) it means the car's own frame passes through untouched. A full sweep takes about a minute and a four-point block read 6–12 seconds, so a Gen5 run is roughly 6–8 minutes. The tracker shows the phase, sweep count, the block under test, Fix Hunting / torque ceiling, the reference score with its noise and threshold, and the live Sent/Returned bars; each tested block shows its worst deviation. Cancelling, or a failed proof, restores the blocks, floor, torque ceiling, Fix Hunting toggle and learn table that were in place before the run.
+1. **All ours** - every block ours and every car ID held back from the Haldex: the bench bus, in the car. A full 0-100 % sweep must reach **full lock (90 % or more) smoothly**. If not, it retries. On the 0CQ that means **Fix Hunting** on and, if it is still short on level, the torque ceiling (**Lock Calibration**) walked up in 40 Nm steps to the lowest value that reaches full lock - units differ in the ceiling they need; whatever works is kept. Other generations sweep once more. Still not: the run stops and says so. With the bench bus the unit can't lock, so it isn't a missing frame - check the unit, wiring and hydraulics.
+2. **Quick read** - all ours at **20 / 40 / 70 / 100 %**, the reference in the report.
+3. **Blocks** - each block is swapped to **the car's frame on its own**, read at the same four points (releasing to 0 % before each, since a held lock doesn't re-evaluate cleanly), then put back to ours. Below full lock at 100 % = **KEEP OURS**. Otherwise the car's frame is fine, or - if the car doesn't send it - ours isn't needed, and the block is switched off. The core (lock-control) blocks stay ours unless *Also test the core blocks* is ticked.
+4. **Unknown car IDs** - every car ID OpenHaldex has no block for is let through together. Still full lock = nothing missing. Lower = one of them cuts the lock: half of them are let through, then the other half, keeping the half that cuts it, until a single ID is left (about 7 reads for 80 IDs). That ID is **held back** from the Haldex from then on and the rest re-checked (up to 4 IDs). *Let held-back IDs through* on the card undoes it.
+5. **Confirmation** - kept blocks ours, the rest the car's, found IDs held back: one full sweep. Full lock and smooth = that set and its learn table are kept. If not (two frames covering for each other) every block is left ours with the step-1 table and the run is flagged as an **interaction**.
+
+The report logs, for every block that was kept or whose car frame was seen, **the car's bytes next to ours** and **the car's state during that test** (brake, handbrake, ABS, speed, rpm), plus the state when the run started and the Follow Brake / Handbrake / ABS settings. A run started with the brake on, the handbrake up or in gear reads differently, so note how the car was in the notes box. Car stopped, engine running; a run takes about 8-12 minutes, and it stops if the car moves. Cancelling, or a failed step 1, restores the blocks, Fix Hunting, torque ceiling, held-back IDs and learn table from before the run.
 
 Below the tracker, a **Chassis / car notes** box (saved on the unit) and **Export report (.txt)** produce a plain-text record of the car, calibration values, the recommended block set (as a checklist plus the raw mask), the full sweep log and the stored learn table — handy for sharing a known-good layout for a given chassis.
 
@@ -294,7 +326,7 @@ Below the tracker, a **Chassis / car notes** box (saved on the unit) and **Expor
   <img src="/Images/ui-long-learn.png" alt="Settings — Long Learn card with notes and report export, and the Gen 5 Lock Calibration card" width="300">
 </p>
 
-*Settings: the Long Learn card (with the core-blocks option, notes and report export) and, beneath it, the **Gen 5 Lock Calibration** card — the torque ceiling (`Lock Calibration`) and `Launch PWM Floor` that Long Learn adjusts.*
+*Settings: the Long Learn card (with the core-blocks option, notes and report export) and, beneath it, the **Gen 5 Lock Calibration** card — the torque ceiling (`Lock Calibration`) and `Launch PWM Floor`. Long Learn's retry can raise the torque ceiling (and turn Fix Hunting on) when all ours is short of full lock.*
 
 ### Gen5 'Fix Hunting'
 
@@ -462,7 +494,7 @@ If the Wi‑Fi interface becomes unresponsive:
 
 - Long‑press the `Mode` button to clear the WiFi password and restart the AP to an open state.
 
-> The Web UI is built on Forbes Automotive's shared dark theme (the same look used across the Can2Cluster, SpeedPulser, SpeedPulserPro, can2rpm, MQB Steering Wheel Controller and AirLift Controller firmware), so the interface and status conventions stay consistent across the whole product line. Current firmware version: **11.00.4** (unreleased: coolant and oil temperature on the Live Data card, faster Live Data refresh; 11.00.3 beta: bus sleep and OTA fixes, Volvo P1 frame bisect and gear-matched rpm, web UI stored gzipped), shown in the UI footer and at `/ota/info`.
+> The Web UI is built on Forbes Automotive's shared dark theme (the same look used across the Can2Cluster, SpeedPulser, SpeedPulserPro, can2rpm, MQB Steering Wheel Controller and AirLift Controller firmware), so the interface and status conventions stay consistent across the whole product line. Current firmware version: **12.00.5** (beta, 2026-12-20), shown in the UI footer and at `/ota/info`. New in 12.00.5: a "9V4N unit" setting for the Ford Kuga (its own lock table, so a 9V4N no longer opens fully above 71 %); Learn locks even when parked on the handbrake; Land Rover and Volvo SPC standalone frames completed (the Land Rover's mandatory configuration page, the SPC's network and wheel-speed frames); the handbrake frame can no longer be switched off on Gen1 / Gen2; the steering curve applies on every generation with a known steering scale (the 0AY was left out); Gen2 7H0 fault codes and live data work (it needs its own short diagnostic channel); Volvo P2 pre-facelift (Gen 21) proportional lever with a "Positive torque lever" test setting, and Volvo status bits decoded from the units' own code. New in 12.00.3: a Magna is found at start-up (also after a swap, from the Haldex generations) and only gets its own VIN, never the car's; the car's VIN is shown under the generation, and is masked (not forwarded) to the unit in every mode but Controller Disabled, which asks first when Generation 6 is picked. New in 12.00.0 - 12.00.2 (not tested in a car yet): the Magna TorquSplit twin-clutch unit (08E907554) as generation 6 (see [Magna TorquSplit](#magna-torqusplit-gen6)); one firmware for both PCBs, with the CAN FD board detected at power-up, CAN FD frames in SavvyCAN / GVRET, and the USB analyzer switched on and off without the web page; and the source tidied into folders (see [Source Code](#source-code)). It also has a Magna Side Test (drive each clutch on its own, for a demonstration), normal text sizes on phones, and Relay CAN Frames to Gauges as a switch with a rate list. Also in 12.00.1 / 12.00.2, all with Live Diagnostics on: Gen1 (02D) oil temperature in the Haldex temperature tile; Gen2 (7H0 / 1K0) oil temperature, pump current and clutch oil pressure every cycle from the unit's own engineering frames (switched on after the login, until power-off); Gen4 vehicle speed, slip, engine rpm, pedal and the oil over-temperature flag from three more measuring groups. New in 11.00.18: Volvo P1 (S40 / V50) modes send the car's own frames from a real full-lock reading, with no settings left to set, and Volvo P1 fault codes and oil temperature over Volvo D2; SavvyCAN logging no longer switches the controller off; bench self-test (hold the mode button while powering up). New in 11.00.17: Gen2 (7H0 / 1K0) live diagnostics - the level-3 login key is now actually sent (two TP2.0 frames), so the pump / valve groups 0x32 / 0x33 can show; the login never worked since 11.00.10 (not yet car-tested). New in 11.00.16: the Volvo P1 (S40 / V50) modes work in normal mode - 50:50 / 60:40 / 75:25 send the lock inputs (torque, rpm, road speed) so the module responds with the ignition on, standing still, Stock stays untouched passthrough, Follow Brake defaults on for the P1, and its steering angle is decoded (Steering Health no longer always "Unhealthy"). New in 11.00.15: every generation's lock path re-traced from its binary and fixed - Learn works in any mode with ignition only, full lock reads 100 % on every unit, the 0CQ wheel speeds no longer heat its temperature model (the lock fade / ramp change), the Kuga lock % is proportional, Gen4 lock % is a share of the clutch's capacity, the Volvo P2 / SPC frames are filled in (bench-check the units never benched). New in 11.00.14: Gen1 back to full lock (its essential frame blocks can no longer be switched off, and full lock reads 100% again), the learn table is cleared when the generation changes, vehicle geometry defaults per generation, a fuller config backup (every generation's frame edits, held-back IDs, learn table), full-screen charts that turn sideways with pinch zoom, and a cleaner one-line banner. The full change history is in [`src/ESP/Version.h`](src/ESP/Version.h).
 
 ---
 
@@ -481,7 +513,7 @@ There are three layers of power saving. Each layer builds on the previous one an
 
 ### Layer 1 — Idle AP Shutdown *(on with CAN Sleep, which is on by default)*
 
-After **5 minutes** with no WiFi clients and the bus below the wake threshold, the controller shuts down the WiFi AP, Bluetooth and the LED. Turning **CAN Sleep** off keeps them up permanently.
+After **5 minutes** with no WiFi clients (a phone on the AP, a browser, or a gauge heard over ESP-NOW) and the bus below the wake threshold, the controller shuts down the WiFi AP, Bluetooth and the LED. Turning **CAN Sleep** off keeps them up permanently.
 
 When the frame rate rises above the threshold again (car unlocked or started), WiFi comes back on its own.
 
@@ -590,7 +622,7 @@ Endpoints: `GET/POST /api/wifi/sta` `{ssid, password}` (empty `ssid` disables) �
 
 ## Backup & Restore
 
-A firmware + filesystem reflash can wipe the settings stored on the device, and nobody wants to re-type an Expert grid. **Diagnostics → Backup & Restore** exports the Expert tune, steering-angle lock scale, per-generation frame edits, every setting and the WiFi names to a JSON file, and imports them back in one go.
+A firmware + filesystem reflash can wipe the settings stored on the device, and nobody wants to re-type an Expert grid. **Diagnostics → Backup & Restore** exports the Expert tune, steering-angle lock scale, every setting, the frame edits of every generation (both modes), the IDs Long Learn holds back, the learn table and the WiFi names to a JSON file, and imports them back in one go. Older backup files still import. Each step is checked; if the controller refuses one, the import stops and says why.
 
 WiFi passwords are **write-only** on the device and are never written to the file; after an import you're prompted once for any that were set.
 
@@ -618,7 +650,7 @@ The controller also talks **Bluetooth LE** to the **DashCAN** mobile app, so the
 
 - **Live** — mode buttons, controller on/off, lock target / actual, speed, throttle, rpm, boost, steering angle, CAN health and Haldex warnings (temperature protection, coupling open, speed limit).
 - **Settings** — the settings you change per situation: force modes (TC off / hazard lights / external button → mode), release lock on brake / handbrake, no‑lock speed and throttle window, steering‑angle lock scaling, gradual lock release and its rate, live diagnostics, LED brightness. Changes made on the web UI show up in the app and the other way round.
-- **Haldex diagnostics** — clutch / oil / module temperatures, supply voltage, clutch current and duty (and oil pressure / estimated torque on Gen4), from the same [Live Diagnostics](#live-diagnostics) pollers. Needs *Live diagnostics* switched on.
+- **Haldex diagnostics** — oil / plate / module temperatures, supply voltage, pump current and duty (and the pressure target / torque command on Gen4), from the same [Live Diagnostics](#live-diagnostics) pollers. Needs *Live diagnostics* switched on.
 - **Gauges** — `AWD Lock`, `AWD Lock Target`, `Steering` and the Haldex temperatures can be placed on the app's dashboards and in drive recordings.
 
 **Connecting.** With Bluetooth enabled (default), the app finds the controller as `OpenHaldex‑XXXX` and connects to the first one in range by itself; it can also be picked on the app's Bluetooth screen. Live data needs no pairing. The first change from a phone pairs it once:
@@ -646,21 +678,24 @@ The protocol is documented in [`documents/MOBILE_APP_OPENHALDEX.md`](documents/M
 >[!TIP]
 > ### Optional Plug & Play Harness (Recommended)
 >
-> Recommended for quick installation (and removal) — typically **<10 minutes** on Generation 1 Controllers.
-> The latest harnesses for Generation 5 are even simpler and you'll be experiencing your Haldex controller in less than 30 seconds:
+> Recommended for quick installation (and removal) — typically **<10 minutes** on Generation 1, 2 and 4 (8-pin).
+> Harnesses are ordered separately: one harness covers Generation 1 to 4, Generation 5 has its own.
+> The latest harnesses for Generation 5 (6-pin) are even simpler and you'll be experiencing your Haldex controller in less than 30 seconds:
 
 - Lift the rear seat
 - Split the factory 6-pin Haldex connector
 - Install your new harness & OpenHaldexC6 Controller
 - Drive it (you could put the seat back down too, if you want!)
 
-> For Generation 1 Controllers:
+> For Generation 1, 2 and 4 (8-pin):
 
 - Remove original connector and install the long end of the harness onto the differential.
 - Route the long end along with the original connector back into the boot floor via. the OEM grommet
 - Install and secure the OpenHaldexC6 Controller to the new harness, pairing it with the original plug
 
-For full step‑by‑step instructions see the **[OpenHaldex Installation Guide](https://openhaldex.com/docs/OpenHaldex_Installation_Guide.pdf)**.
+For full step‑by‑step instructions see the **[OpenHaldex-C6 Installation & Assembly Manual](docs/OpenHaldex-C6-Installation-Manual.pdf)** (also on [openhaldex.com](https://openhaldex.com/docs/OpenHaldex_Installation_Guide.pdf)).
+
+**Installation & Assembly Manual:** [docs/INSTALLATION.md](docs/INSTALLATION.md) (print-ready PDF: [docs/OpenHaldex-C6-Installation-Manual.pdf](docs/OpenHaldex-C6-Installation-Manual.pdf)): the plug pinout, making up the MX23A plug, the harness and Y-branch wiring, and first setup.
 
 ▶ **Installation demo (YouTube Short):** https://youtube.com/shorts/iUkNh9NbyKY?si=IhgqLIi0WM8wXqe9
 
@@ -671,11 +706,11 @@ For full step‑by‑step instructions see the **[OpenHaldex Installation Guide]
 >
 > Modules sold without a harness include connector pins for manual wiring. This is a little harder and more involved than using the optional harness, but following the installation guide above it can still be completed easily. Give us a shout if you need a hand.
 
-Gen1:
+Gen1, Gen2 and Gen4 (8-pin):
 - Chassis Connector: `1J0‑973‑714`
-- Haldex Conneector: `1J0‑973‑814`
+- Haldex Connector: `1J0‑973‑814`
 
-Gen4>:
+Gen5 (6-pin):
 - Haldex Connector — `VW 1J0‑973‑713`
 - Vehicle Connector — `VW 1J0‑973‑813`
 
@@ -686,21 +721,22 @@ Routing summary:
 - **Permanent power (Term30) and ground must also be branched to the OpenHaldex controller**:
   - Term30 -> MX Pin 1
   - Ground -> MX Pin 2
+  - Gen1, Gen2 and Gen4: the 8-pin connector has no Term30, so take Term15 (pin 1) to MX Pin 1 (the controller then runs with the ignition), or use a separate fused permanent feed
   
-- Chassis CAN is taken from the Vehicle side and sent to the controller:
+- Chassis CAN is taken from the Vehicle side and sent to the controller (6-pin pins shown; on the 8-pin it's pins 7 / 8):
   - Vehicle Pin 5 -> MX Pin 3 (Chassis CAN Low)
   - Vehicle Pin 6 -> MX Pin 4 (Chassis CAN High)
 
-- Returned CAN from the controller then goes to the Haldex side:
+- Returned CAN from the controller then goes to the Haldex side (8-pin: pins 7 / 8):
   - MX Pin 5 -> Haldex Pin 5 (Haldex CAN Low)
   - MX Pin 6 -> Haldex Pin 6 (Haldex CAN High)
 
-Generation 1 > 4:
+Generation 1, 2 and 4 (8-pin):
 - Vehicle Connector — `VW 1J0‑973‑714`:
 
 | Pin | Signal | Notes |
 |----|------|------|
-| 1 | Term15 | Pass-through: Vehicle → Haldex |
+| 1 | Term15 | Pass-through: Vehicle → Haldex and branch to MX Pin 1 |
 | 2 | Ground | Pass-through: Vehicle → Haldex and branch to MX Pin 2 |
 | 3 | Brake Light | Pass-through: Vehicle → Haldex |
 | 4 | Handbrake | Pass-through: Vehicle → Haldex |
@@ -719,10 +755,12 @@ Generation 1 > 4:
 | 4 | Handbrake | Pass-through: Vehicle → Haldex |
 | 5 | K-Line | Pass-through: Vehicle → Haldex |
 | 6 | N/A | Not Used |
-| 7 | Chassis Low | To MX Pin 5 (Haldex side) |
-| 8 | Chassis High | To MX Pin 6 (Haldex side) |
+| 7 | Haldex CAN Low | From MX Pin 5 (Haldex side) |
+| 8 | Haldex CAN High | From MX Pin 6 (Haldex side) |
 
-Generation 5:
+![Generation 1, 2 and 4 (8-pin) Y-branch harness: pins 1 to 5 straight through, Term15 and ground spliced to MX pins 1 and 2, chassis CAN (pins 7 / 8) to MX 3 / 4, MX 5 / 6 back to Haldex pins 7 / 8](/Images/openhaldex-harness-gen1-2-4-8pin.png)
+
+Generation 5 (6-pin):
 - Vehicle Connector — `VW 1J0‑973‑813`:
 
 | Pin | Signal | Notes |
@@ -745,7 +783,7 @@ Generation 5:
 | 5 | Haldex Low | From MX Pin 5 (Haldex side) |
 | 6 | Haldex High | From MX Pin 6 (Haldex side) |
 
-![Gen4/Gen5 Y-Branch Harness Diagram](/Images/Gen4_Gen5_Y_Branch_Harness.png)
+![Generation 5 (6-pin) Y-branch harness: pins 1, 2 and 3 straight through, Term30 and ground spliced to MX pins 1 and 2, chassis CAN (pins 5 / 6) to MX 3 / 4, MX 5 / 6 back to Haldex pins 5 / 6](/Images/openhaldex-harness-gen5-6pin.png)
 
 ### MX23A12NF Connector Pinout
 
@@ -787,7 +825,7 @@ This is the recommended method for most users.
 Once a controller is already running firmware **8.00.0 or later**, it can also be updated wirelessly over its own Wi‑Fi AP instead of by USB. This is a **two‑step process**, because the filesystem (web UI) and the firmware (application code) live on separate flash partitions and are updated independently:
 
 1. **Step 1 — Filesystem update** (`POST /ota/update/fs`, uploads `littlefs.bin`)  
-   Updates `index.html`, `app.js`, `style.css` and other web assets. From 11.00.3 these are stored gzipped in `littlefs.bin` (packed at build time by `tools/gzip_webui.py`), so the image is smaller and the pages load faster; the browser unpacks them, nothing changes on screen. The device does **not** reboot after this step — it's meant to be followed immediately by Step 2.
+   Updates `index.html`, `app.js`, `style.css` and other web assets. From 11.00.3 most of these are stored gzipped in `littlefs.bin` (packed at build time by `tools/gzip_webui.py`), so the image is smaller and the pages load faster; the browser unpacks them, nothing changes on screen. From 11.00.4, `index.html` and `app.js` stay uncompressed so that units still on 11.00.2 or older (which look for those exact files) accept the update. The device does **not** reboot after this step — it's meant to be followed immediately by Step 2.
 2. **Step 2 — Firmware update** (`POST /ota/update`, uploads `firmware.bin`)  
    Updates the application itself. The device reboots automatically once the upload finishes.
 
@@ -871,7 +909,10 @@ Adding more functionality couldn't be easier - you just need to know the feature
 Enable **Analyzer Mode** in the setup menu to capture CAN frames.
 
 > [!WARNING]
-> Enabling Analyzer Mode disables active Haldex control and returns the device to OEM 'pass-through' behaviour.
+> Since 11.00.18 the controller keeps running while Analyzer Mode is on, and the frames it sends the Haldex are logged on bus 1 next to the Haldex's replies. For a stock capture, put it in Stock first. (Before 11.00.18, Analyzer Mode switched the controller off, so every log was stock whatever mode was picked.)
+
+> [!NOTE]
+> From 11.00.19 the analyzer can be switched without the Setup page: over WiFi with `POST /api/analyzer` (`{"serial":true}` / `{"wifi":true}`, or `?serial=1`, `?wifi=1`, `?off=1`; `GET` shows the state), and over USB by sending `ANALYZER 1` to the serial lab (GVRET command `F1 7E` gives the port back to the lab). Neither is saved: a reset returns to normal. On the CAN FD board, CAN FD frames are sent as GVRET opcode 20 (`F1 14`); SavvyCAN's own FD parser mangles frames longer than 8 bytes (SavvyCAN issue #1121), so use HaldexTool or the serial lab `FDMON` for an FD capture.
 
 ### SavvyCAN Connection
 
@@ -923,7 +964,7 @@ python tools/can_capture.py analyze --dbc vw_pq.dbc
 ```
 
 > [!WARNING]
-> While analyzer mode is on, frames are passed through untouched and the Haldex runs stock. If a capture is interrupted, run `python tools/can_capture.py --host 192.168.1.1 off`.
+> The controller keeps running during a capture (11.00.18 on) - pick Stock first for a stock capture. If a capture is interrupted, run `python tools/can_capture.py --host 192.168.1.1 off`.
 
 ---
 
@@ -931,31 +972,64 @@ python tools/can_capture.py analyze --dbc vw_pq.dbc
 
 OpenHaldex can request data from the Haldex ECU for **live measurement data** and display it in the Web UI - just like a scan tool would. This occupies the module's diagnostic channel, it is controlled by a single **Enable Live Diagnostics** toggle in Settings that is **off by default** — however if you use VCDS, ODIS or another diagnostic tool, it will automatically turn itself off until the scan tool is removed.
 
+> [!WARNING]
+> On some cars enabling Live Diagnostics can log fault codes or light dash warnings (e.g. the AWD / Haldex lamp). If you see this, switch it off - nothing else is affected.
+
 When enabled, the controller automatically uses the correct protocol for the configured generation — there is nothing else to select.
 
-### Gen5 (MQB `0CQ` / PQ `0AY`) — UDS
+Every value below has been traced back to where the module's own firmware gets it, either from a sensor or from one of its internal models (11.00.10). Each one is labelled for what it really is: measured, commanded or modelled.
+
+### Gen5 (MQB `0CQ` / PQ `0AY` / `0CQ` VAQ) — UDS
 
 Gets data from the Haldex ECU over ISO‑TP / UDS and decodes:
 
-- Terminal voltage
-- Control module temperature
-- Clutch temperature
-- Cooling‑fin temperature
-- Clutch current, PWM and voltage
+- Terminal (supply) voltage
+- **Module temp 1 and 2**: two real temperature sensors in the control unit, on separate inputs, with one used as the other's backup. VCDS calls the second one "clutch temperature", but it isn't in the clutch pack.
+- Cooling‑fin temperature: the module's thermal model, not a sensor
+- Pump motor current (measured), pump PWM duty (commanded) and pump motor voltage (calculated by the module from duty, supply and current)
+- Clutch torque applied (%), the same value the module sends on CAN
+- Front/rear axle speed difference (not on the VAQ)
 
-All scaling has been **confirmed against VCDS** by heat‑soaking a bench module and matching the reported values across the full temperature range.  
+Gen5 has no pressure sensor, valve or oil‑temperature reading, so none of these is shown. The temperature scaling has also been **confirmed against VCDS** by heat‑soaking bench modules across the full range.
 
-### Gen2 (`1K0`) / Gen4 (`0AY`) — KWP2000 over VW TP2.0
+### Gen2 (`7H0` / `1K0`) / Gen4 (`0BR` / `0BS` / `2K0`, also `0AY907554C`) — KWP2000 over VW TP2.0
 
-The PQ‑platform controllers are diagnosed with **KWP2000 tunnelled over VW TP2.0** rather than UDS. OpenHaldex opens the TP2.0 channel, starts a diagnostic session and reads the measuring blocks. Gen4 values are decoded and **confirmed against VCDS**:
+The PQ‑platform controllers are diagnosed with **KWP2000 tunnelled over VW TP2.0** rather than UDS. OpenHaldex opens the TP2.0 channel, starts a diagnostic session and reads the measuring blocks. Gen4 (confirmed against VCDS):
 
-- Oil temperature & clutch plate temperature
+- Oil temperature (sensor) and clutch plate temperature (the module's model)
 - Supply voltage
-- Oil pressure
-- Estimated torque
-- Clutch valve duty (%) and current (A)
+- Clutch pressure **target**: Gen4 reports what it is aiming for, not its pressure sensor
+- Clutch torque command
+- Valve duty (%) and valve current (A, measured)
+- Pump duty (%) and pump motor current (A)
 
-Raw measuring‑block bytes are also exposed so any remaining values can be characterised.
+Gen2:
+
+- Oil temperature and **measured** clutch oil pressure
+- Supply voltage
+- Brake‑light switch and CAN status (engine / ABS / cluster / steering sensor received)
+
+- Pump motor current, valve duty and valve current. These groups sit behind the module's standard security login, which OpenHaldex does itself. If the module ever refuses the key, OpenHaldex saves that, stops trying (even after a reboot) and shows a highlighted warning with the seed and key on the card. **Allow one more try** clears it.
+
+Raw measuring‑block bytes are also exposed.
+
+### Ford Kuga Mk1 — Ford KWP2000
+
+Read from the AWD module on 0x761 / 0x769 in its normal session (OpenHaldex never changes the module's session, because that would stop its normal control): oil temperature, supply voltage, measured clutch pressure, pressure target, valve current and pump motor current. The pressure readings in bar are **provisional** until checked against a gauge on a working coupling. On the newer 9V4N firmware the two pressures show as raw values, and it has no valve‑current reading.
+
+### Magna TorquSplit (Gen6) — UDS on both halves
+
+Lock % and estimated torque per half come from the status frames all the time. With Live Diagnostics on, OpenHaldex also reads each half over UDS (extended session, no login):
+
+- Actuator position and actuator temperature
+- Clutch temperature
+- Motor current (right half only) and supply voltage
+
+The estimated torque (Nm) uses a scale that hasn't been measured yet.
+
+### Volvo P2 / P3 / P1 — Volvo D2
+
+The Volvo AWD module's CAN reply carries the clutch pressure and its fault / limp state, but not its temperature. With Live Diagnostics on, OpenHaldex reads the **oil temperature** from the module over Volvo's own diagnostic protocol every 2 seconds and shows it on the Haldex temperature tile.
 
 <p align="center">
   <img src="/Images/ui-live-diag-uds.png" alt="Dashboard — UDS Data (MQB) card for Gen5: terminal voltage, module / clutch / fin temperatures, clutch current, PWM, voltage and blockage" width="300">
@@ -963,10 +1037,34 @@ Raw measuring‑block bytes are also exposed so any remaining values can be char
   <img src="/Images/ui-live-diag-kwp.png" alt="Dashboard — Live Data (TP2.0) card for Gen2 / Gen4: oil and plate temperature, supply voltage, oil pressure, estimated torque, clutch duty and valve current" width="300">
 </p>
 
-*Dashboard: with Live Diagnostics enabled the standard Haldex Data card is replaced by the **UDS Data (MQB)** card on Gen5 (left) or the **Live Data (TP2.0)** card on Gen2 / Gen4 (right).*
+*Dashboard: with Live Diagnostics enabled the standard Haldex Data card is replaced by the **UDS Data (Gen5)** card on Gen5 (left) or the **Live Data (TP2.0)** card on Gen2 / Gen4 (right).*
 
 > [!NOTE]
 > If VCDS or other scan tools will not connect, turn this setting off as it may not cleanly pick up the VCDS request so it does not block the tool.  Excessive CAN traffic can cause spurious dash errors.
+
+---
+
+## Fault Codes
+
+The **Fault Codes** card on the **Diagnostics** page reads and clears the Haldex module's own fault codes, the way a scan tool would. Press **Read Fault Codes** to list what's stored; **Clear Fault Codes** wipes them and reads again straight away, so anything that comes straight back shows up.
+
+| Generation | Protocol | Codes shown as |
+|---|---|---|
+| Generation 1 | K-line only - use VCDS | - |
+| Generation 2 (`7H0` / `1K0`), Generation 4 (`0BR`) | KWP2000 over VW TP2.0 | VAG 5-digit code + status |
+| Generation 5 (`0CQ`, `0AY`, VAQ), Land Rover, Volvo SPC | UDS (ISO-TP) | SAE code + failure type, active / stored |
+| Generation 6 Magna TorquSplit | UDS on both halves (CAN FD on Generation 61) | `L 3113` / `R 3313` + meaning, active / stored |
+| Ford Kuga | Ford KWP2000 | SAE code + status |
+| Volvo P2 (Gen2 / Gen3), Volvo P1, Volvo P3 (Gen4) | Volvo D2 over CAN, module `0x1A` | `AWD-xxxx` |
+| GM, Ford Focus RS, SAAB | Not yet - diagnostic address still to find | - |
+
+- Live Diagnostics pauses itself while a read or clear runs, so the two never talk to the module at once. A connected scan tool (VCDS / ODIS) always has priority.
+- Bench-proven on the Volvo P3. The VAG generations use the same channels Live Diagnostics already uses, but haven't been read on a module yet - please report what yours shows.
+- From USB, the serial lab commands `FAULTS` and `FAULTSCLR` do the same.
+
+<p align="center">
+  <img src="/Images/ui-magna-faults.png" alt="Diagnostics — Fault Codes card on a Magna TorquSplit: two stored codes, L 3113 and R 3113" width="300">
+</p>
 
 ---
 
@@ -975,7 +1073,7 @@ Raw measuring‑block bytes are also exposed so any remaining values can be char
 From the **Diagnostics** page you can enable or disable OpenHaldex's editing of **individual CAN frames** for the selected Haldex generation.
 
 - Each editable frame for the current generation is listed as a checkbox.
-- **Unchecking** a frame leaves the car's original message untouched (clean pass‑through); **checking** it lets OpenHaldex modify or generate that frame.
+- **Checked** = **ours**: OpenHaldex sends its own whole frame for that ID (as standalone does) and the car's copy is held back. **Unchecked** = **the car's**: the car's own frame goes through untouched. Same rule in Normal and Standalone mode (from 11.00.7; before, a checked frame in Normal mode only had a few bytes edited).
 - Changes apply immediately and are saved per generation.
 - A **Reset to Defaults** button restores the generation's standard set.
 
@@ -990,11 +1088,33 @@ This is useful for **understanding** which edited frame upsets a Haldex learn pr
 
 ---
 
+## Source Code
+
+The firmware is a PlatformIO project (`platformio.ini`, ESP32-C6, Arduino). The source in `src/` is grouped by job:
+
+| Folder | What's in it |
+|---|---|
+| `src/CAN` | Both buses (`CAN`, `CANFD` for the CAN FD board), the chassis side (`Chassis`), the Haldex side (`Haldex`), every CAN ID (`CANID.h`) and every checksum / CRC / counter (`Checksum`) |
+| `src/CAN/Standalone` | The frames OpenHaldex builds itself, one file per make (`VAG_Gen1` ... `VAG_Magna`, `Ford`, `GM`, `LandRover`, `SAAB`, `Volvo`) and the scheduler that sends them |
+| `src/CAN/Diag` | Diagnostics, one file per protocol: `UDS`, `KWP_TP20` (VW Gen2 / Gen4), `Ford_KWP`, `Volvo_D2`, `Magna`, and `DTC` (the fault-code list) |
+| `src/Control` | The lock calculation (`Lock`) |
+| `src/ESP` | Settings storage (`EEP`, `Settings`), tasks, globals, shared definitions (`Defs.h`) and the version history (`Version.h`) |
+| `src/IO` | Buttons, LED, brake / handbrake outputs, board detection |
+| `src/UI` | Web server and API, Wi-Fi, Bluetooth, ESP-NOW, OTA, the SavvyCAN analyzer and the serial lab |
+
+Everything per generation is written in one order: Gen1, Gen2, Gen4, Gen5, Magna, then Ford, GM, Land Rover, SAAB and Volvo. `include/` only holds the ESP-NOW / CAN gauge protocol headers shared with can2gauge and adc2can. The web page is in `data/`.
+
+---
+
 ## PCB & Enclosure
 
-Gerber files and enclosure designs are available in the **PCB** folder.  You can use these to get your own units if you wish.
+Gerber files are in the **PCB** folder and enclosure designs are in the **Enclosure** folder.  You can use these to get your own units if you wish.
 
 Pinout and functionality remain consistent across supported enclosure versions.
+
+The V3 enclosure is a shell and base, held together by 4 × M3 × 10 button head screws that go up through the base and PCB into M3 heat-set inserts in the shell.
+
+![OpenHaldex-C6 V3 enclosure assembly: button pin, shell, PCB, base and screws coming together](/Images/enclosure-assembly.gif)
 
 ![OpenHaldex-C6](/Images/BoardTop.png)
 ![OpenHaldex-C6](/Images/BoardBottom.png)

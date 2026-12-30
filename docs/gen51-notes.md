@@ -15,8 +15,9 @@ An Audi S1 (PQ chassis, EA888.3, Gen5 0AY — generation 51) on V9.00.0:
 
 ## Ruled out
 
-**Steering scale.** `apply_steering_scale()` in
-`src/OpenHaldexC6_Calculations.cpp` gates on
+**Steering scale.** (Written on 11.x. Upstream V12.00.5 now applies the steering
+curve to the 0AY as well, so this no longer holds from 12.10.0.)
+`apply_steering_scale()` in `src/OpenHaldexC6_Calculations.cpp` gated on
 
 ```c
 const bool supported = (haldexGeneration == 2 || haldexGeneration == 4 ||

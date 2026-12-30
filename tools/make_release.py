@@ -97,11 +97,11 @@ def write_index(index):
         f.write("\n")
 
 
-VER_HEADER = os.path.join(REPO_ROOT, "include", "OpenHaldexC6_ver.h")
+VER_HEADER = os.path.join(REPO_ROOT, "src", "ESP", "Version.h")
 
 
 def notes_from_changelog(version):
-    """Pull this version's entry out of the changelog in OpenHaldexC6_ver.h.
+    """Pull this version's entry out of the changelog in src/ESP/Version.h.
 
     The changelog is the one place release notes are already written, so taking
     them from there beats maintaining a second copy - and beats interpolating a
@@ -158,7 +158,7 @@ def cmd_add(args):
             print(f"  notes taken from the {args.version} changelog entry")
         else:
             print(f"  WARNING: no changelog entry for V{args.version} - notes will be empty. "
-                  f"Add one to include/OpenHaldexC6_ver.h.")
+                  f"Add one to src/ESP/Version.h.")
 
     entry = {"version": args.version, "channel": args.channel,
              "date": args.date or datetime.date.today().isoformat(),

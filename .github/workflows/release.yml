@@ -6,7 +6,7 @@ name: Release
 # always re-run after a rebuild, so "V9.00.0" ended up naming two binaries.
 #
 # Usage:
-#   1. bump FW_VERSION in include/OpenHaldexC6_ver.h and "fs" in
+#   1. bump FW_VERSION in src/ESP/Version.h and "fs" in
 #      data/version.json to the same value, commit, push.
 #   2. git tag v9.10.0 && git push origin v9.10.0
 #
@@ -37,7 +37,7 @@ jobs:
         id: ver
         run: |
           TAG="${GITHUB_REF_NAME#v}"
-          FW=$(python3 -c "import re;print(re.search(r'#define\s+FW_VERSION\s+\"([^\"]+)\"',open('include/OpenHaldexC6_ver.h').read()).group(1))")
+          FW=$(python3 -c "import re;print(re.search(r'#define\s+FW_VERSION\s+\"([^\"]+)\"',open('src/ESP/Version.h').read()).group(1))")
           FS=$(python3 -c "import json;print(json.load(open('data/version.json'))['fs'])")
           echo "tag=$TAG  FW_VERSION=$FW  fs=$FS"
           if [ "$TAG" != "$FW" ] || [ "$FW" != "$FS" ]; then
@@ -65,19 +65,27 @@ jobs:
           # second stage trips over the platform's bundled core (6.2.0-post.1 < 6.2.0) after
           # the libraries are saved. A second run builds the app on those libraries.
           pio run -e esp32c6 || pio run -e esp32c6
+          # Copy the firmware out before buildfs: the platform may have built it with its own
+          # newer PlatformIO core, and a run by a different core version empties the build folder.
+          # A missing file fails the job here (upload-artifact only complains if ALL are missing).
+          mkdir -p out
+          cp .pio/build/esp32c6/{firmware,bootloader,partitions}.bin out/
           pio run -e esp32c6 -t buildfs
+          cp .pio/build/esp32c6/littlefs.bin out/
+          ls -l out
+          test "$(stat -c %s out/firmware.bin)" -gt 1000000  # not the small library-rebuild stub
 
       # No --notes: make_release.py takes them from this version's changelog
-      # entry in include/OpenHaldexC6_ver.h, so the notes shown in the device's
+      # entry in src/ESP/Version.h, so the notes shown in the device's
       # update list are the ones already written there. Nothing from the commit
       # message is interpolated into a shell argument.
       - name: Stage and index the release
         run: |
           python3 tools/make_release.py add "${{ steps.ver.outputs.version }}" \
-            --firmware   .pio/build/esp32c6/firmware.bin \
-            --filesystem .pio/build/esp32c6/littlefs.bin \
-            --bootloader .pio/build/esp32c6/bootloader.bin \
-            --partitions .pio/build/esp32c6/partitions.bin
+            --firmware   out/firmware.bin \
+            --filesystem out/littlefs.bin \
+            --bootloader out/bootloader.bin \
+            --partitions out/partitions.bin
           python3 tools/make_release.py verify
 
       - name: Commit the release to main

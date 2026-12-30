@@ -12,12 +12,12 @@ done its job.
 
 ## What differs from upstream
 
-- **The OTA updater points at this repo** (`UPD_REPO` in `data/app.js`). A
-  device running this firmware is offered this fork's releases. Point
-  `UPD_REPO` back at `Forbes-Automotive/OpenHaldex-C6` to track upstream.
+- **The OTA updater points at this repo** (`UPD_FORK` in `data/app.js`). A
+  device running this firmware is offered this fork's releases. Set
+  `UPD_FORK` to `null` to track upstream.
 - **Versions use the middle field** of the upstream release we are built on:
-  `11.10.0` = upstream 11.00.x plus this fork's features, `11.10.1` for fixes,
-  `11.11.0` for the next feature. Upstream numbers releases `X.00.Y`, so ours
+  `12.10.0` = upstream 12.00.x plus this fork's features, `12.10.1` for fixes,
+  `12.11.0` for the next feature. Upstream numbers releases `X.00.Y`, so ours
   sort above the upstream cut we are based on and cannot collide. Digits and
   dots only - the updater's folder regex rejects any suffix. (Before 11.10.0
   the fork was based on 9.00.x and numbered 9.10-9.14 on the old partition
@@ -39,30 +39,32 @@ done its job.
 
 ## Staying in sync with upstream
 
-Upstream has merged this fork's PRs #39–#43, so most of the old difference is
-gone. Upstream fixes are brought over **by cherry-pick**, not by merging
-`upstream/main`, because upstream 9.00.5+ moved to a new flash layout for
-Bluetooth (#44): app slots 0x1C0000, LittleFS 0x70000. A partition table
-cannot be changed over OTA, so adopting it would force every unit through a USB
-flash and break the phone-only install path. This fork keeps the original
-0x1A0000 / 0xB0000 layout.
+Current base: upstream `2bfc1c6` (V12.00.5) -> fork 12.10.0. Upstream moved
+every source file in V11.00.x-V12 (`src/CAN`, `src/UI`, `src/ESP`, ...), so this
+was a port onto a fresh branch from `upstream/main`, followed by an `-s ours`
+merge of the old fork `main` to keep its history. From here on the layouts match
+and an ordinary `git merge upstream/main` should do.
 
-Last sync: upstream `4215b76` (9.00.6) → fork 9.12.0, taking #45, #46, #47, #51
-and the #49 line-ending normalisation. Deliberately not taken: #44 and anything
-that needs the new layout.
+What has to survive a sync:
 
-To sync again: `git fetch upstream`, list `git log <last-synced>..upstream/main`,
-and cherry-pick with `-x -Xrenormalize`, skipping anything that touches
-`src/partitions_4mb.csv`, BLE (`OpenHaldexC6_BLE.*`, NimBLE in `platformio.ini`)
-or the platform version.
+| Feature | Where |
+|---|---|
+| Bus monitor, sleep log | `src/UI/BusMonitor.*`; hooks in `CAN/Chassis.cpp`, `CAN/Haldex.cpp`, `IO/IO.cpp`, `main.cpp`, `UI/OTA.cpp`; routes in `UI/API.cpp`; card in `data/` |
+| Intake temp, torque, boost clipped | `chsDecodeVag` in `CAN/Chassis.cpp`, `addEngineBroadcasts` in `UI/API.cpp` |
+| PQ ASR flag fix | `BRAKES1_ID` in `CAN/Chassis.cpp` |
+| Fault codes: `dtcs` list, guarded clear, read-back | `UI/API.cpp`, `CAN/Diag/DTC.cpp`, `data/app.js` |
+| Own release channel | `UPD_FORK` in `data/app.js`, `Releases/`, `tools/make_release.py`, `.github/workflows/` |
+
+`Releases/` holds only this fork's index and binaries; upstream's are fetched
+from upstream when *Forbes Automotive (official)* is the release source.
 
 ## Release process
 
 Releases are never built by hand. To cut one:
 
-1. Bump `FW_VERSION` in `include/OpenHaldexC6_ver.h` **and** `"fs"` in
+1. Bump `FW_VERSION` in `src/ESP/Version.h` **and** `"fs"` in
    `data/version.json` to the same value. Add a changelog entry in
-   `OpenHaldexC6_ver.h` below the fork-point marker.
+   `src/ESP/Version.h` below the fork-point marker.
 2. Commit and push to `main`.
 3. Tag it: `git tag v9.10.0 && git push origin v9.10.0`
 
@@ -85,7 +87,7 @@ python3 tools/make_release.py add 9.10.0 \
 python3 tools/make_release.py verify
 ```
 
-Notes are taken from that version's changelog entry in `OpenHaldexC6_ver.h`
+Notes are taken from that version's changelog entry in `src/ESP/Version.h`
 automatically, so write them there and nowhere else. `--notes` or `--notes-file`
 override it if you need to.
 

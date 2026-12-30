@@ -3,8 +3,8 @@
 Record the car's CAN traffic through an OpenHaldex-C6 and compare phases.
 
 The controller's analyzer mode streams every frame it sees - bus 0 is the car
-side, bus 1 the Haldex side - over GVRET on TCP port 23, while still forwarding
-everything untouched. This tool drives that from a computer, so no SavvyCAN is
+side, bus 1 the Haldex side (its replies plus the frames the controller sends it) -
+over GVRET on TCP port 23. This tool drives that from a computer, so no SavvyCAN is
 needed, and records each step of a test as a labelled phase. `analyze` then
 lists what is on each bus, names every ID it can from the PQ DBC and the
 firmware's own ID list, and flags anything nobody accounts for.
@@ -12,7 +12,7 @@ firmware's own ID list, and flags anything nobody accounts for.
 Useful for "is an aftermarket box on the bus, and which side of the controller
 is it on?", for "what keeps the car's bus awake after locking?", and for any
 "what changed between A and B" CAN question. A PQ DBC such as opendbc's
-vw_pq.dbc names the stock IDs; the firmware's own OpenHaldexC6_canID.h is read
+vw_pq.dbc names the stock IDs; the firmware's own src/CAN/CANID.h is read
 automatically.
 
   python3 tools/can_capture.py --host 10.0.0.73 capture armed   --seconds 30
@@ -20,10 +20,10 @@ automatically.
   python3 tools/can_capture.py --host 10.0.0.73 off             # analyzer off
   python3 tools/can_capture.py analyze --dbc vw_pq.dbc
 
-While analyzer mode is on the controller does NOT edit frames - the Haldex runs
-stock. `capture` turns it off again when it finishes unless --keep is given;
-`off` is there for when a run is interrupted. Do not drive with it left on and
-expect OpenHaldex control.
+Since firmware 11.00.18 the controller keeps running while analyzer mode is on
+(before, it forced Stock passthrough). For a stock capture put the controller in
+Stock first. `capture` turns analyzer mode off again when it finishes unless
+--keep is given; `off` is there for when a run is interrupted.
 """
 import argparse
 import csv
@@ -39,7 +39,7 @@ import urllib.request
 from collections import defaultdict
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CANID_H = os.path.join(REPO, "include", "OpenHaldexC6_canID.h")
+CANID_H = os.path.join(REPO, "src", "CAN", "CANID.h")
 BUS_NAME = {0: "car", 1: "haldex"}
 
 
@@ -55,8 +55,14 @@ def api_get(host):
         return json.load(r)
 
 
-def set_analyzer(host, on):
-    api_post(host, {"analyzerMode": bool(on)})
+def set_analyzer(host, on, controller_was_disabled=None):
+    """Turn analyzer mode on / off. Firmware before 11.00.18 disabled the controller
+    when the analyzer went ON and didn't undo it, so on the way off we put Disable
+    Controller back to what it was (controller_was_disabled)."""
+    payload = {"analyzerMode": bool(on)}
+    if not on and controller_was_disabled is not None:
+        payload["disableController"] = bool(controller_was_disabled)
+    api_post(host, payload)
     time.sleep(0.5)
     return bool(api_get(host).get("analyzerMode"))
 
@@ -100,6 +106,7 @@ def read_frames(sock, seconds):
 
 def cmd_capture(a):
     os.makedirs(a.out, exist_ok=True)
+    was_disabled = bool(api_get(a.host).get("disableController"))  # put back afterwards
     print(f"analyzer on: {set_analyzer(a.host, True)}")
     try:
         with socket.create_connection((a.host, 23), timeout=8) as s:
@@ -108,7 +115,8 @@ def cmd_capture(a):
             frames = read_frames(s, a.seconds)
     finally:
         if not a.keep:
-            print(f"analyzer on after turning off: {set_analyzer(a.host, False)}")
+            print(f"analyzer on after turning off: {set_analyzer(a.host, False, was_disabled)}")
+            print(f"controller disabled: {bool(api_get(a.host).get('disableController'))} (as before the capture)")
     path = os.path.join(a.out, f"{a.label}.csv")
     with open(path, "w", newline="") as f:
         w = csv.writer(f)
@@ -123,6 +131,9 @@ def cmd_capture(a):
 
 def cmd_off(a):
     print(f"analyzer on: {set_analyzer(a.host, False)}")
+    if api_get(a.host).get("disableController"):
+        print("NOTE: the controller is DISABLED (firmware before 11.00.18 did this in analyzer mode) - "
+              "switch Disable Controller off in the web UI if you want OpenHaldex control back")
 
 
 def load_names(dbc):
