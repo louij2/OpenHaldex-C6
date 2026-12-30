@@ -2,6 +2,7 @@
 #include "CAN/CAN.h"
 #include "UI/WiFiSetup.h"
 #include "UI/OTA.h" // otaWebClientActive(): bridge-mode browsers hold WiFi up
+#include "UI/BusMonitor.h" // busLogTick(): sleep log
 #include "UI/ESPNow.h" // espNowClientActive(): a gauge on ESP-NOW holds WiFi up
 #include "UI/Analyzer.h" // setAnalyzerMode(): enabling the controller leaves analyzer mode
 #include "esp_pm.h"                // release/take the no-light-sleep lock around deliberate sleep
@@ -532,6 +533,8 @@ void updateTriggers(void *arg)
     {
       receivedHaldexEngagement = 0; // stale engagement would freeze telemetry and poison a running learn
     }
+
+    busLogTick(); // sleep log: bus quiet / awake edges, 2-minute samples
 
     if (hasCANChassis || hasCANHaldex)
       everSawCANThisSession = true; // real bus seen: bench mode (if on) stops holding WiFi up from here on

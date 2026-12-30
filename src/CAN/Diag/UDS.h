@@ -79,6 +79,8 @@ struct DtcEntry
 {
     char code[14];   // e.g. "U0121-00", "01312", "AWD-0015"
     char detail[64]; // status / note
+    int32_t raw;     // 3-byte UDS code, -1 = protocol has none
+    int16_t status;  // UDS status byte, -1 = protocol has none
 };
 extern volatile uint8_t dtcState;
 extern volatile uint8_t dtcRequest;

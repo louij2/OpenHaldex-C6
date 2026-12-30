@@ -2,7 +2,7 @@
 #include "ESP/Defs.h"
 
 // Current firmware version
-#define FW_VERSION "12.00.5" // also bump data/version.json ("fs")
+#define FW_VERSION "12.10.0" // also bump data/version.json ("fs")
 
 // Hardware (PCB) version shown in System Info. One board so far; when a second
 // one exists, readBoardRev() (OpenHaldexC6_defs.h, not written yet) picks it.
@@ -1375,6 +1375,15 @@ V12.00.5 - (2026-12-20, BETA, not tested in a car yet) RE cross-check fixes: Kug
           Other cars showed a made-up 0. The Volvo P1 logs have no boost / MAP signal on the bus.
         - Volvo P1 Haldex oil temperature: no change - read over D2 (A6 00 02) with Live Diagnostics on, as since
           V11.00.18 (not yet confirmed on a P1).
+V12.10.0 - louij2 fork moved onto upstream V12.00.5 (was V11.00.4). Upstream marks 12.00.3-12.00.5 as beta,
+          not yet tested in a car. Carried over from 11.10.1:
+        - Bus monitor and sleep log (Diagnostics card, /api/busmon, /api/buslog).
+        - Intake temperature, engine torque and boost-clipped flag from the PQ engine broadcasts (/api/live, /api/status).
+        - PQ "ASR off" is not taken from the ESP unit-type bit.
+        - OTA "Release source" set to this fork; CI, release tooling and the phone install site.
+        Fault codes now use upstream's reader. Added to it: /api/dtc also returns "dtcs" with the status decoded
+        (S1 Dash), a clear needs {"confirm":"CLEAR"} and a stationary car, and UDS units are read back after a clear.
+        Run Learn again after updating. Same partition layout as 11.10.x: OTA, no USB flash.
 */
 
 

@@ -696,7 +696,7 @@ bool dtcRunUds(uint8_t action)
                 snprintf(code, sizeof(code), "%c%u%X%02X-%02X", letters[(b0 >> 6) & 0x03],
                          (unsigned)((b0 >> 4) & 0x03), (unsigned)(b0 & 0x0F), b1, b2);
                 dtcUdsStatusText(rsp[i + 3], detail, sizeof(detail));
-                dtcAdd(code, detail);
+                dtcAdd(code, detail, ((int32_t)b0 << 16) | ((int32_t)b1 << 8) | b2, rsp[i + 3]);
             }
             ok = true;
             break;

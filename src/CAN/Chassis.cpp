@@ -1,3 +1,4 @@
+#include "UI/BusMonitor.h"
 #include "CAN/CAN.h"
 #include "CAN/Checksum.h"
 #include "Control/Lock.h"
@@ -241,6 +242,7 @@ static void chsDecodeVag(const twai_message_t &m)
     // Capture pedal % (data[5] * 0.4) and engine RPM (LE 16-bit * 0.25).
     receivedPedalValue = m.data[5] * 0.4;
     receivedVehicleRpm = ((m.data[3] << 8) | m.data[2]) * 0.25;
+    receivedEngineTorquePct = m.data[1] * 0.39f; // inneres_Motor_Moment, % of Motor_2's reference torque
     break;
 
   case MOTOR2_ID:
@@ -259,6 +261,11 @@ static void chsDecodeVag(const twai_message_t &m)
     // Captured for diag display and as the source for the optional
     // followBrake / invertBrake CAN override applied before forwarding.
     brakeFromCAN = bitRead(m.data[2], 0);
+
+    // Reference torque: byte 0 is multiplexed by its top two bits; page 3 is
+    // the engine's rated torque in 10 Nm steps (Motor_1's % is relative to it).
+    if ((m.data[0] >> 6) == 3 && (m.data[0] & 0x3F) != 0)
+      receivedRefTorqueNm = (m.data[0] & 0x3F) * 10;
 
     // V11.00.16: engine coolant from the ECU itself - vw_pq.dbc Engine_2:
     //   SG_ MO2_Coolant_T        : 8|8@1+ (0.75,-48)  -> byte 1, coolant = raw x 0.75 - 48 degC
@@ -451,6 +458,15 @@ static void chsDecodeVag(const twai_message_t &m)
     break;
   }
 
+  case MOTOR3_ID:
+    // PQ Motor_3 (0x380): intake air temperature, byte 1 = raw x 0.75 - 48 degC.
+    if (isPqChassisGeneration() && m.data_length_code >= 2)
+    {
+      receivedIntakeTemp = m.data[1] * 0.75f - 48.0f;
+      lastMotor3Ms = millis();
+    }
+    break;
+
   case MOTOR7_ID:
   {
     // PQ Motor_7 (0x588) - engine boost/charge broadcast.
@@ -459,6 +475,7 @@ static void chsDecodeVag(const twai_message_t &m)
     const uint8_t pqLadedruckRaw = m.data[4];
     const int32_t boostMbar = (int32_t)(pqLadedruckRaw * 10.0f + 0.5f) - 1000;
     receivedVehicleBoost = (boostMbar > 0) ? (uint16_t)boostMbar : 0;
+    receivedBoostClipped = (pqLadedruckRaw >= 254); // top of the 8-bit range: real boost may be higher
     lastBoostMs = millis();
     break;
   }
@@ -526,11 +543,11 @@ static void chsDecodeVag(const twai_message_t &m)
   {
     // PQ Bremse_1 (0x1A0) - ABS/ESP main broadcast (Bremse = brake).
     // vw_pq.dbc:
-    //   SG_ BR1_ASR_passiv      : 60|1   -> byte 7 bit 4, ASR disabled by driver
+    //   SG_ BR1_ASR_ESP         : 60|1   -> byte 7 bit 4, ESP unit TYPE (1 on every car with ESP), not a driver switch
     //   SG_ BR1_ESPASR_passiv   : 61|1   -> byte 7 bit 5, ESP+ASR disabled by driver
     //   SG_ BR1_Rad_kmh         : 17|15@1+ (0.01,0) "km/h"  -> wheel speed (>>1 of bytes 2..3 LE)
     //   SG_ BR1_Lampe_ABS / BR1_Lampe_ASR / BR1_Lampe_BK    -> warning lamps (bits 8..10)
-    asrForceModeFlag = bitRead(m.data[7], 4); // PQ - Byte 7 (BR1_ASR_passiv)    - ASR disabled by driver
+    asrForceModeFlag = false;                 // PQ has one driver bit for ASR + ESP (bit 5, below); bit 4 is the unit type
     tcForceModeFlag = bitRead(m.data[7], 5);  // PQ - Byte 7 (BR1_ESPASR_passiv) - ESP disabled by driver
 
     // BR1_ABS_Brems (vw_pq.dbc 2|1) - byte 0 bit 2, the ABS module is braking.
@@ -1668,6 +1685,7 @@ void parseCANChs(void *arg)
       }
       lastCANChassisTick = chassisNowMs;
       ++lpChassisFrameCount;
+      busMonitorFrame(rxMessageChs, 0); // bus monitor (receive-only census)
       espNowTapFrame(rxMessageChs); // relay to gauges over ESP-NOW (when on) - the frame as the car sent it
 
       chsNoteExternalTester(rxMessageChs); // a real scanner on the car's side pauses our polling

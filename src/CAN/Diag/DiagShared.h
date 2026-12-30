@@ -20,7 +20,7 @@ enum
 
 // DTC.cpp - the fault-code list
 uint8_t dtcProtoFor(uint8_t gen);
-void dtcAdd(const char *code, const char *detail);
+void dtcAdd(const char *code, const char *detail, int32_t raw = -1, int16_t status = -1);
 bool dtcTapBegin(uint32_t respId);
 void dtcTapEnd();
 void dtcUdsStatusText(uint8_t st, char *out, size_t cap);

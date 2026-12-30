@@ -1,3 +1,4 @@
+#include "UI/BusMonitor.h"
 #include "CAN/CAN.h"
 #include "Control/Lock.h"
 #include "UI/Analyzer.h"
@@ -1184,6 +1185,7 @@ void parseCANHdx(void *arg)
       lastCANHaldexTick = haldexNowMs;
       ++lpHaldexFrameCount;
       hdxRxCensus(rxMessageHdx);
+      busMonitorFrame(rxMessageHdx, 1); // bus monitor (receive-only census)
 
       // Analyzer mode: queue for GVRET/SLCAN, then decode as normal (2026-12-08: the
       // engagement readout used to freeze while logging).

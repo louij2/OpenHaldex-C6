@@ -330,6 +330,12 @@ extern uint32_t lastCoolantMs;      // millis() of the last VALID coolant readin
 extern uint32_t lastEcuCoolantMs;   // millis() of the last valid Motor_2 coolant - while fresh, Kombi_2's copy is ignored
 extern uint32_t lastOilMs;          // millis() of the last VALID Kombi_2 oil reading; 0 = never
 #define ENGINE_TEMP_TIMEOUT_MS 2000 // no valid reading for this long = unknown, shown as "--"
+extern float receivedIntakeTemp;       // PQ Motor_3 (0x380) b1, degC
+extern uint32_t lastMotor3Ms;          // millis() of the last Motor_3; 0 = never
+#define MOTOR3_TIMEOUT_MS 2000         // no Motor_3 for this long = intake temp unknown
+extern float receivedEngineTorquePct;  // PQ Motor_1 (0x280) b1, % of the reference torque
+extern uint16_t receivedRefTorqueNm;   // PQ Motor_2 (0x288) page 3, Nm; 0 = not seen
+extern bool receivedBoostClipped;      // PQ Motor_7 boost value at the top of its range
 extern uint8_t haldexGeneration;
 
 // ===== Generation numbers =====

@@ -5,6 +5,7 @@
 #include "Control/Lock.h"
 #include "UI/WiFiSetup.h"
 #include "UI/OTA.h" // otaNoteWebActivity()
+#include "UI/BusMonitor.h" // /api/busmon, /api/buslog
 #include "UI/ESPNow.h" // gauges over ESP-NOW settings
 #include "UI/Bluetooth.h" // bleIsConnected(), bleForgetBonds()
 #include "ESP/Settings.h" // applyDrivingSetting()
@@ -92,6 +93,42 @@ static void addEngineTemps(JsonDocument &data)
         data["oilTemp"] = (int)lroundf(receivedOilTemp);
     else
         data["oilTemp"] = nullptr;
+}
+
+// Intake temp (PQ Motor_3), engine torque (PQ Motor_1 % x Motor_2 reference) and
+// whether the PQ Motor_7 boost value is at the top of its range. null ("--") when
+// unknown. Receive-only: nothing here asks the engine ECU for anything.
+static void addEngineBroadcasts(JsonDocument &data)
+{
+    uint32_t lastSeenMs = lastMotor3Ms; // copy first, then read the clock (the CAN task can change it)
+    if (lastSeenMs != 0 && (millis() - lastSeenMs) <= MOTOR3_TIMEOUT_MS)
+    {
+        data["iat"] = (int)lroundf(receivedIntakeTemp);
+    }
+    else
+    {
+        data["iat"] = nullptr;
+    }
+
+    if (hasCANChassis)
+    {
+        data["torquePct"] = (int)lroundf(receivedEngineTorquePct);
+        if (receivedRefTorqueNm != 0)
+        {
+            data["torqueNm"] = (int)lroundf(receivedEngineTorquePct * receivedRefTorqueNm / 100.0f);
+        }
+        else
+        {
+            data["torqueNm"] = nullptr;
+        }
+        data["boostClipped"] = receivedBoostClipped;
+    }
+    else
+    {
+        data["torquePct"] = nullptr;
+        data["torqueNm"] = nullptr;
+        data["boostClipped"] = nullptr;
+    }
 }
 
 // Long Learn start: {"testAll": bool}. Same pre-flight as the manual learn plus
@@ -357,6 +394,43 @@ static void parseJSON(AsyncWebServerRequest *request, uint8_t *data, size_t len,
     }
 }
 
+// Start a fault-code job (1 = read, 2 = clear); dtcTask runs it
+static void dtcStartOutgoing(AsyncWebServerRequest *request, uint8_t action)
+{
+    JsonDocument resp;
+    if (dtcState == DTC_BUSY || dtcRequest != 0)
+    {
+        resp["ok"] = false;
+        resp["error"] = "A fault-code request is already running";
+        sendJSON(request, 200, resp);
+        return;
+    }
+    dtcState = DTC_BUSY;
+    dtcRequest = action;
+    resp["ok"] = true;
+    sendJSON(request, 200, resp);
+}
+
+static void dtcClearIncoming(AsyncWebServerRequest *request, const String &body)
+{
+    JsonDocument in, resp;
+    if (deserializeJson(in, body) || String((const char *)(in["confirm"] | "")) != "CLEAR")
+    {
+        resp["ok"] = false;
+        resp["error"] = "Clearing needs {\"confirm\":\"CLEAR\"}";
+        sendJSON(request, 400, resp);
+        return;
+    }
+    if (receivedVehicleSpeed > 0)
+    {
+        resp["ok"] = false;
+        resp["error"] = "Clearing needs the car stationary";
+        sendJSON(request, 409, resp);
+        return;
+    }
+    dtcStartOutgoing(request, 2);
+}
+
 // V12.00.0 Magna: one half's applied torque as % of its capacity (from its status frame), -1 = not heard / none
 static int magnaHalfPct(uint8_t half)
 {
@@ -390,6 +464,7 @@ static void liveOutgoing(AsyncWebServerRequest *request)
         data["boost"] = nullptr;
     }
     addEngineTemps(data);
+    addEngineBroadcasts(data);
 
     data["lockTarget"] = int(lockTarget);
     data["expertPT"] = expertPtActive(); // V11.00.12: Expert is in a PT area - the car's own strategy has the Haldex
@@ -471,6 +546,7 @@ static void statusOutgoing(AsyncWebServerRequest *request)
         data["rpm"] = nullptr;
         data["boost"] = nullptr;
     }
+    addEngineBroadcasts(data); // intake temp, torque, boost clip from PQ Motor_1/2/3/7
     addEngineTemps(data); // coolant / oil temp from PQ Kombi_2 (V11.00.4)
 
     data["brakeIn"] = brakeSignalActive;
@@ -1878,6 +1954,66 @@ void setupAPI()
     // GET /api/live - just the Live Data tiles and the lock, for the faster refresh (V11.00.4)
     webServer.on("/api/live", HTTP_GET, liveOutgoing);
 
+    // ---- Passive bus monitor (read-only census of every ID on both sides) ----
+    // None of these call otaNoteWebActivity(): watching the bus from a tower
+    // or phone must never be what keeps the controller (and the car) awake.
+    // Specific routes first - "/api/busmon" would otherwise swallow them.
+
+    // POST /api/busmon/reset - forget everything seen so far
+    webServer.on("/api/busmon/reset", HTTP_POST, [](AsyncWebServerRequest *request)
+                 {
+                     busMonitorReset();
+                     JsonDocument resp;
+                     resp["ok"] = true;
+                     sendJSON(request, 200, resp); });
+
+    // POST /api/busmon/baseline - save the current ID set as "normal" (NVS, survives OTA)
+    // DELETE /api/busmon/baseline - drop it
+    webServer.on("/api/busmon/baseline", HTTP_POST, [](AsyncWebServerRequest *request)
+                 {
+                     JsonDocument resp;
+                     resp["ok"] = true;
+                     resp["baselineCount"] = busMonitorSaveBaseline();
+                     sendJSON(request, 200, resp); });
+    webServer.on("/api/busmon/baseline", HTTP_DELETE, [](AsyncWebServerRequest *request)
+                 {
+                     busMonitorClearBaseline();
+                     JsonDocument resp;
+                     resp["ok"] = true;
+                     sendJSON(request, 200, resp); });
+
+    // GET /api/buslog/events[?old=1] - the sleep logger's event lines, streamed
+    // from the file (current, or the rotated previous one) without buffering it
+    webServer.on("/api/buslog/events", HTTP_GET, [](AsyncWebServerRequest *request)
+                 {
+                     const char *path = request->hasParam("old") ? BUSLOG_OLD_PATH : BUSLOG_PATH;
+                     if (!fsMounted() || !LittleFS.exists(path))
+                     {
+                         request->send(200, "text/plain", "");
+                         return;
+                     }
+                     AsyncWebServerResponse *res = request->beginResponse(LittleFS, path, "text/plain");
+                     res->addHeader("Cache-Control", "no-store");
+                     request->send(res); });
+
+    // POST /api/buslog/clear - drop the samples and the event files
+    webServer.on("/api/buslog/clear", HTTP_POST, [](AsyncWebServerRequest *request)
+                 {
+                     busLogClear();
+                     JsonDocument resp;
+                     resp["ok"] = true;
+                     sendJSON(request, 200, resp); });
+
+    // GET /api/buslog - 2-minute samples for the last 12 h: [car fps, haldex fps, car IDs, haldex IDs, low-power]
+    webServer.on("/api/buslog", HTTP_GET, [](AsyncWebServerRequest *request)
+                 {
+                     busLogSendJson(request); });
+
+    // GET /api/busmon - per-ID list: side, count, rate, first/last seen, payload changes, new-vs-baseline
+    webServer.on("/api/busmon", HTTP_GET, [](AsyncWebServerRequest *request)
+                 {
+                     busMonitorSendJson(request); });
+
     // GET /api/uds/read - UDS read-by-identifier helper
     webServer.on("/api/uds/read", HTTP_GET, [](AsyncWebServerRequest *request)
                  {
@@ -1970,8 +2106,18 @@ void setupAPI()
 
                      sendJSON(request, 200, response); });
 
+    webServer.on("/api/dtc/read", HTTP_POST, [](AsyncWebServerRequest *request)
+                 { dtcStartOutgoing(request, 1); });
+    // Clear needs {"confirm":"CLEAR"} and a standing car: a stray POST must not wipe evidence
+    webServer.on(
+        "/api/dtc/clear", HTTP_POST, [](AsyncWebServerRequest *request) {},
+        nullptr,
+        [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total)
+        { parseJSON(request, data, len, index, total, dtcClearIncoming); });
+
     // V11.00.5: fault codes - GET /api/dtc = state + last result,
-    // POST /api/dtc/read | /api/dtc/clear = start one (runs in dtcTask)
+    // POST /api/dtc/read | /api/dtc/clear = start one (runs in dtcTask).
+    // "dtcs" is the same list with the status decoded (S1 Dash reads it).
     webServer.on("/api/dtc", HTTP_GET, [](AsyncWebServerRequest *request)
                  {
                      JsonDocument data;
@@ -1985,6 +2131,7 @@ void setupAPI()
                      data["message"] = dtcMessage;
                      data["ageMs"]   = dtcDoneMs ? (uint32_t)(millis() - dtcDoneMs) : 0;
                      JsonArray codes = data["codes"].to<JsonArray>();
+                     JsonArray dtcs = data["dtcs"].to<JsonArray>();
                      if (dtcState == DTC_DONE)
                      {
                          for (uint8_t i = 0; i < dtcCount; i++)
@@ -1992,29 +2139,27 @@ void setupAPI()
                              JsonObject c = codes.add<JsonObject>();
                              c["code"]   = dtcList[i].code;
                              c["detail"] = dtcList[i].detail;
+                             JsonObject d = dtcs.add<JsonObject>();
+                             d["code"] = dtcList[i].code;
+                             d["text"] = dtcList[i].detail;
+                             if (dtcList[i].raw >= 0)
+                             {
+                                 char raw[8];
+                                 snprintf(raw, sizeof(raw), "%06lX", (unsigned long)dtcList[i].raw);
+                                 d["raw"] = raw;
+                             }
+                             if (dtcList[i].status >= 0)
+                             {
+                                 const uint8_t st = (uint8_t)dtcList[i].status;
+                                 d["status"]    = st;
+                                 d["active"]    = (st & 0x01) != 0; // testFailed
+                                 d["pending"]   = (st & 0x04) != 0; // pendingDTC
+                                 d["confirmed"] = (st & 0x08) != 0; // confirmedDTC
+                                 d["warning"]   = (st & 0x80) != 0; // warningIndicatorRequested
+                             }
                          }
                      }
                      sendJSON(request, 200, data); });
-
-    auto dtcStart = [](AsyncWebServerRequest *request, uint8_t action)
-    {
-        JsonDocument resp;
-        if (dtcState == DTC_BUSY || dtcRequest != 0)
-        {
-            resp["ok"]    = false;
-            resp["error"] = "A fault-code request is already running";
-            sendJSON(request, 200, resp);
-            return;
-        }
-        dtcState   = DTC_BUSY;
-        dtcRequest = action;
-        resp["ok"] = true;
-        sendJSON(request, 200, resp);
-    };
-    webServer.on("/api/dtc/read", HTTP_POST, [dtcStart](AsyncWebServerRequest *request)
-                 { dtcStart(request, 1); });
-    webServer.on("/api/dtc/clear", HTTP_POST, [dtcStart](AsyncWebServerRequest *request)
-                 { dtcStart(request, 2); });
 
     // V12.00.0 Magna TorquSplit: GET /api/magna = both halves + our request + the unit-bus job;
     // POST /api/magna/unit/read | classic | fd = read or change the unit's bus (runs in dtcTask)

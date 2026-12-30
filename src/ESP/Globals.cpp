@@ -104,6 +104,11 @@ float receivedOilTemp = 0.0f;     // engine oil temperature (degC), from PQ Komb
 uint32_t lastCoolantMs = 0;       // last valid coolant reading; 0 = never
 uint32_t lastEcuCoolantMs = 0;    // last valid Motor_2 coolant; 0 = never
 uint32_t lastOilMs = 0;           // last valid oil reading; 0 = never
+float receivedIntakeTemp = 0.0f;      // PQ Motor_3
+uint32_t lastMotor3Ms = 0;            // 0 = never
+float receivedEngineTorquePct = 0.0f; // PQ Motor_1
+uint16_t receivedRefTorqueNm = 0;     // PQ Motor_2; 0 = not seen
+bool receivedBoostClipped = false;    // PQ Motor_7
 uint8_t haldexGeneration = 1; // Gen1 until the saved one loads. Was unset (0): the first-boot save in readEEP wrote that 0 (2026-12-01)
 uint8_t tcForceModeValue     = 2; // default 50:50
 uint8_t hazardForceModeValue = 2; // default 50:50

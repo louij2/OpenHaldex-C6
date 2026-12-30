@@ -50,11 +50,13 @@ uint8_t dtcProtoFor(uint8_t gen)
     }
 }
 
-void dtcAdd(const char *code, const char *detail)
+void dtcAdd(const char *code, const char *detail, int32_t raw, int16_t status)
 {
     if (dtcCount >= DTC_MAX) return;
     snprintf(dtcList[dtcCount].code, sizeof(dtcList[dtcCount].code), "%s", code);
     snprintf(dtcList[dtcCount].detail, sizeof(dtcList[dtcCount].detail), "%s", detail);
+    dtcList[dtcCount].raw = raw;
+    dtcList[dtcCount].status = status;
     dtcCount++;
 }
 
@@ -180,6 +182,18 @@ void dtcTask(void *arg)
             {
                 udsApplyDefaultIds(); // V11.00.13: this generation's pair (not whatever the live poller last used)
                 ok = dtcRunUds(action);
+                if (ok && action == 2)
+                {
+                    // Read back, so an empty list after a clear means "none left", not "not looked"
+                    vTaskDelay(pdMS_TO_TICKS(300)); // let the module settle
+                    if (!dtcRunUds(1))
+                    {
+                        ok = false;
+                        snprintf(dtcMessage, sizeof(dtcMessage), "Cleared, but reading the codes back failed - read them again");
+                    }
+                    else if (dtcCount != 0)
+                        snprintf(dtcMessage, sizeof(dtcMessage), "Cleared. The codes listed came straight back (active faults)");
+                }
             }
             else if (proto == DTC_PROTO_KWP)
                 ok = dtcRunKwp(action);

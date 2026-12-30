@@ -12,6 +12,7 @@ Version: 8.00.5
 #include "UI/WiFiSetup.h"
 #include "UI/Analyzer.h"
 #include "UI/API.h"
+#include "UI/BusMonitor.h"
 #include "UI/ESPNow.h" // live state to can2gauge (and other displays) over ESP-NOW
 #include "UI/Bluetooth.h"
 #include <ESPmDNS.h> // for mDNS responder to allow openhaldex.local access to the web UI without needing to know the IP address
@@ -72,6 +73,7 @@ void setup()
   readBoardRev();   // V11.00.19: which PCB (TWAI board or CAN FD board) - before any pin is driven
   readEEP();        // read previously stored settings in EEPROM
   magnaIdentifyBoot(); // V12.00.3: Magna saved or fresh flash -> Bus 1 held until the unit is identified (before CAN starts)
+  busMonitorSetup(); // bus monitor: load the saved ID baseline before the CAN tasks start
   setupIO();        // setup IO
   setupCAN();       // bring CAN online (native TWAI, or the two MCP2518FDs on the CAN FD board)
   magnaInit();      // V12.00.0: Magna state neutral before the frame task can run gen 60 / 61
